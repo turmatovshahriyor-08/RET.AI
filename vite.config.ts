@@ -14,3 +14,6 @@ export default defineConfig({
     exclude: ['lucide-react'],
   },
 });
+export default defineConfig({
+  plugins: [react()],
+  base: '/RET.AI/',})
