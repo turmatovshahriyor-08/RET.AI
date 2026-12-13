@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Search, Sun, Moon, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
 import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './reviews';
@@ -36,6 +37,8 @@ function toolFromPath(): string | null {
   const m = window.location.pathname.match(/\/tool\/([^/]+)\/?$/);
   return (m && tools.find((x) => slugify(x.name) === m[1])?.name) || null;
 }
+
+interface ViewTransitionApi { startViewTransition: (update: () => void) => { ready: Promise<void> } }
 
 function initialDark(): boolean {
   try {
@@ -81,6 +84,32 @@ export default function App() {
     if (picked.length) url.searchParams.set('compare', picked.join(',')); else url.searchParams.delete('compare');
     window.history.replaceState(null, '', url);
   }, [picked]);
+
+  // Theme switch: a circle grows from the button (View Transitions); other browsers get a short colour fade
+  const toggleTheme = (e: MouseEvent<HTMLButtonElement>) => {
+    const next = !dark;
+    const root = document.documentElement;
+    const apply = () => { root.classList.toggle('dark', next); flushSync(() => setDark(next)); };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
+
+    if (!('startViewTransition' in document)) {
+      root.classList.add('theme-anim');
+      apply();
+      window.setTimeout(() => root.classList.remove('theme-anim'), 450);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = (document as unknown as ViewTransitionApi).startViewTransition(apply);
+    transition.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    }).catch(() => { /* transition skipped */ });
+  };
 
   const closeTool = () => {
     setOpenTool(null);
@@ -151,8 +180,8 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button onClick={() => setDark(!dark)} aria-label={t.theme} className="glass glass-press rounded-full p-2.5">
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          <button onClick={toggleTheme} aria-label={t.theme} className="glass glass-press rounded-full p-2.5">
+            <span key={dark ? 'sun' : 'moon'} className="theme-icon block">{dark ? <Sun size={18} /> : <Moon size={18} />}</span>
           </button>
         </div>
       </header>
