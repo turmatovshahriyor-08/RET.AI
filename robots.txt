@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://turmatovshahriyor-08.github.io/RET.AI/sitemap.xml
