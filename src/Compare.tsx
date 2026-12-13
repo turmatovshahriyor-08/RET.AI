@@ -8,6 +8,7 @@ const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
 interface Props {
   items: Tool[];
   stats: (name: string) => { avg: number; count: number };
+  description: (tool: Tool) => string;
   t: Record<string, string>;
   escEnabled: boolean;
   shareUrl: () => string;
@@ -17,7 +18,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function CompareDialog({ items, stats, t, escEnabled, shareUrl, priceText, onRemove, onReviews, onClose }: Props) {
+export function CompareDialog({ items, stats, t, description, escEnabled, shareUrl, priceText, onRemove, onReviews, onClose }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -86,7 +87,7 @@ export function CompareDialog({ items, stats, t, escEnabled, shareUrl, priceText
               </tr>
             </thead>
             <tbody>
-              <tr className={row}><th scope="row" className={th}>{t.whatItDoes}</th>{items.map((x) => <td key={x.name} className={td}>{x.desc}</td>)}</tr>
+              <tr className={row}><th scope="row" className={th}>{t.whatItDoes}</th>{items.map((x) => <td key={x.name} className={td}>{description(x)}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.category}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.category]}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.pricing}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.pricing]}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.startPrice}</th>{items.map((x) => <td key={x.name} className={td}>{x.priceUSD ? priceText(x) : t.none}</td>)}</tr>
