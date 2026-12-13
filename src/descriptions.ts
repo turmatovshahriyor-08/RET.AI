@@ -44,7 +44,7 @@ const localizedDescriptions: Partial<Record<Lang, Record<string, string>>> = {
     "Notion AI": "Notion ish maydonida matn yozish, xulosa va savol-javob.",
     "Grammarly": "Yozuvdagi grammatik xatolar va uslubni tuzatish.",
     "Gamma": "Reja yoki matndan taqdimot va web-sahifa yaratish.",
-    "NotebookLM": "O‘zingiz yuklagan hujjatlar bo‘yicha manbali javoblar beruvchi tadqiqot yordamchisi."
+    "NotebookLM": "O‘zingiz yuklagan hujjatlar bo‘yicha manbali javoblar beruvchi tadqiqot yordamchisi.",
     "Poe": "Bir joyda turli AI modellari va maxsus botlar bilan suhbatlashing.",
     "Meta AI": "Savollar, rasm yaratish va kundalik vazifalar uchun Meta AI yordamchisi.",
     "HuggingChat": "Ochiq modelli AI yordamchilarini sinash uchun chat platformasi.",
@@ -127,7 +127,7 @@ const localizedDescriptions: Partial<Record<Lang, Record<string, string>>> = {
     "Notion AI": "Написание текстов, резюме и ответы на вопросы внутри рабочего пространства Notion.",
     "Grammarly": "Исправление грамматики и улучшение стиля текста.",
     "Gamma": "Создание презентаций и веб-страниц из плана или текста.",
-    "NotebookLM": "Помощник для исследований, отвечающий по вашим документам со ссылками на источники."
+    "NotebookLM": "Помощник для исследований, отвечающий по вашим документам со ссылками на источники.",
     "Poe": "Общайтесь с разными моделями ИИ и пользовательскими ботами в одном месте.",
     "Meta AI": "ИИ-помощник Meta для вопросов, создания изображений и повседневных задач.",
     "HuggingChat": "Чат-платформа для работы с языковыми моделями с открытым кодом.",
