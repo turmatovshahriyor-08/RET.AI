@@ -234,7 +234,7 @@ export default function App() {
       {wizard && <Wizard tools={tools} stats={stats} t={t} picked={picked} onToggle={toggle} onClose={() => setWizard(false)} />}
 
       {openTool && (
-        <ReviewsDialog tool={openTool} t={t} locale={locales[lang]}
+        <ReviewsDialog key={openTool} tool={openTool} t={t} locale={locales[lang]}
           reviews={reviews.filter((r) => r.tool === openTool)}
           onSave={(rating, name, text) => save(openTool, rating, name, text)}
           onRemove={() => remove(openTool)}
