@@ -99,7 +99,7 @@ export default function App() {
       (price === 'all' || x.pricing === price) &&
       (!onlyFav || favs.includes(x.name)) &&
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
-      (!q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)));
+      (!q || x.name.toLowerCase().includes(q) || getToolDescription(x, lang).toLowerCase().includes(q) || t[x.category].toLowerCase().includes(q)));
     if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'price') list.sort((a, b) => {
@@ -110,7 +110,7 @@ export default function App() {
       return aPrice - bPrice || a.name.localeCompare(b.name);
     });
     return list;
-  }, [query, cat, price, sort, onlyFav, favs, flags, stats]);
+  }, [query, cat, price, sort, onlyFav, favs, flags, stats, lang, t]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
