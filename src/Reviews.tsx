@@ -60,6 +60,14 @@ export function ReviewsDialog({ tool, reviews, t, locale, shared, loading, onSav
   const closeRef = useRef<HTMLButtonElement>(null);
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
+  // The dialog can open before shared reviews finish loading. Sync the user's existing review when it arrives.
+  useEffect(() => {
+    if (!mine) return;
+    setRating(mine.rating);
+    setName(mine.name);
+    setText(mine.text);
+  }, [mine?.id, mine?.rating, mine?.name, mine?.text]);
+
   useEffect(() => {
     closeRef.current?.focus();
     const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -70,10 +78,10 @@ export function ReviewsDialog({ tool, reviews, t, locale, shared, loading, onSav
   const field = 'glass w-full rounded-2xl px-4 py-2.5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={`${t.reviews}: ${tool}`}
-        className="glass glass-strong max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl p-5">
+        className="glass glass-strong max-h-[88vh] max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">{tool}</h2>
