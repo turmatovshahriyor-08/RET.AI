@@ -17,6 +17,7 @@ interface Row { id: string; tool: string; user_id: string; rating: number; name:
 
 const KEY = 'retint-reviews-v1';
 const COLUMNS = 'id, tool, user_id, rating, name, text, created_at';
+const LOAD_TIMEOUT_MS = 5000;
 
 function valid(r: unknown): r is Review {
   const x = r as Review;
@@ -67,19 +68,23 @@ export function useReviews() {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
+    let gaveUp = false;
+    // A slow or unreachable server must not keep people waiting: after a few seconds, work in this browser
+    const timer = window.setTimeout(() => { gaveUp = true; if (alive) setLoading(false); }, LOAD_TIMEOUT_MS);
     (async () => {
       try {
         const { data, error } = await supabase.from('reviews').select(COLUMNS)
           .order('created_at', { ascending: false }).limit(1000);
-        if (error || !data || !alive) return;
+        if (error || !data || !alive || gaveUp) return;
         setStored(data.map((r) => fromRow(r as Row)));
         setRemote(true);
       } catch { /* stay in local mode */ }
       finally {
+        window.clearTimeout(timer);
         if (alive) setLoading(false);
       }
     })();
-    return () => { alive = false; };
+    return () => { alive = false; window.clearTimeout(timer); };
   }, []);
 
   const reviews = useMemo<Review[]>(() => stored.map((r) => ({

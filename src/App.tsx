@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
 import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
-import { useReviews } from './reviews';
+import { useReviews } from './useReviews';
 import { useRate } from './rate';
 import { useFavorites } from './favorites';
 import { Stars, ReviewsDialog } from './Reviews';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Star, X } from 'lucide-react';
-import type { Review } from './reviews';
+import type { Review } from './useReviews';
 
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
