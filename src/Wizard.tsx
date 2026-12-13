@@ -37,10 +37,10 @@ export function Wizard({ tools, stats, t, description, picked, onToggle, onClose
   const chip = (on: boolean) => `glass-press rounded-full px-4 py-1.5 text-sm ${on ? 'glass-active text-white' : 'glass'}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={t.findMine}
-        className="glass glass-strong max-h-[88vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl p-5">
+        className="glass glass-strong max-h-[88vh] max-h-[88dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold">{t.findMine}</h2>
           <button onClick={onClose} aria-label={t.close} className="glass glass-press rounded-full p-2"><X size={18} /></button>
