@@ -100,7 +100,13 @@ export default function App() {
       (!q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)));
     if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === 'price') list.sort((a, b) => priceRank[a.pricing] - priceRank[b.pricing]);
+    if (sort === 'price') list.sort((a, b) => {
+      const categoryOrder = priceRank[a.pricing] - priceRank[b.pricing];
+      if (categoryOrder !== 0) return categoryOrder;
+      const aPrice = a.priceUSD ?? Number.POSITIVE_INFINITY;
+      const bPrice = b.priceUSD ?? Number.POSITIVE_INFINITY;
+      return aPrice - bPrice || a.name.localeCompare(b.name);
+    });
     return list;
   }, [query, cat, price, sort, onlyFav, favs, flags, stats]);
 
