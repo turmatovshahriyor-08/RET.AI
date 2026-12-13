@@ -8,7 +8,8 @@
     "build": "vite build && node scripts/generate-sitemap.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "check:data": "esbuild scripts/check-data.ts --bundle --platform=node --format=cjs --outfile=.tmp/check-data.cjs --log-level=error && node .tmp/check-data.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
