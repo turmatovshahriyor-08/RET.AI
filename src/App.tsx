@@ -11,7 +11,7 @@ import { Wizard } from './Wizard';
 import { getToolDescription } from './descriptions';
 import { AuthControls } from './AuthControls';
 
-const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
+const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
 const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
 const langs: Lang[] = ['en', 'ru', 'uz'];
