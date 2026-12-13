@@ -52,10 +52,10 @@ export function CompareDialog({ items, stats, t, description, escEnabled, shareU
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={t.compare}
-        className="glass glass-strong flex max-h-[90vh] w-full max-w-4xl flex-col rounded-3xl p-5">
-        <div className="flex items-center justify-between gap-3">
+        className="glass glass-strong flex max-h-[92dvh] w-full max-w-4xl flex-col rounded-2xl p-3 sm:rounded-3xl sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">{t.compare}</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button onClick={copy} className="glass glass-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm">
               {copied ? <Check size={14} /> : <Link2 size={14} />}{copied ? t.copied : t.copyLink}
             </button>
