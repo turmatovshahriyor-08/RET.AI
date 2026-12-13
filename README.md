@@ -1,14 +1,14 @@
 # RETint (RET.AI)
 
-Catalog to discover, compare and review AI tools. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Languages: English, Russian, Uzbek.
+Catalog to discover, compare and review 43 AI tools. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Interface and tool descriptions: English, Russian and Uzbek.
 
 Live: https://turmatovshahriyor-08.github.io/RET.AI/
 
 ## Features
-- Search, category / price / favorites filters, sorting
+- Search across localized descriptions, category / price / favorites filters, sorting
 - "Which tool fits me?" helper (goal, budget, Uzbek language)
 - Compare up to 4 tools, shareable link and Telegram share
-- 5-star ratings and reviews (shared through Supabase when set up, otherwise this browser only)
+- 5-star ratings and reviews (shared through Supabase when configured, otherwise this browser only; save/delete errors are shown)
 - Prices shown in USD and approximately in UZS (live rate, falls back to USD only)
 - Installable as an app (PWA), one static page per tool for search engines
 
@@ -18,7 +18,7 @@ npm install
 npm run dev
 npm run build
 ```
-Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.
+Pushing to `main` runs dependency refresh, npm audit reporting, TypeScript typecheck, ESLint and production build before GitHub Pages deployment. The workflow updates compatible locked dependencies and deploys through `.github/workflows/deploy.yml`.
 
 ## Edit the tools
 All tools live in `src/data.ts`, one per line. Fields `priceUSD`, `uz`, `noVpn`, `localPay`, `openSource` are optional.
