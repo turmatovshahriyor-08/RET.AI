@@ -117,6 +117,14 @@ export default function App() {
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
   const chosen = tools.filter((x) => picked.includes(x.name));
 
+  const modalOpen = !!openTool || wizard || (compareOpen && chosen.length >= 2);
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [modalOpen]);
+
   const priceText = (x: Tool) => {
     if (!x.priceUSD) return '';
     const usd = `${t.from} $${x.priceUSD}${t.perMonth}`;
@@ -131,9 +139,9 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6">
-      <header className="glass flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
+      <header className="glass flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-3xl py-2 pl-5 pr-2 sm:rounded-full">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <AuthControls t={t} />
           <div className="glass flex overflow-hidden rounded-full" role="group" aria-label="Language">
             {langs.map((l) => (

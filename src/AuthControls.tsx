@@ -60,15 +60,15 @@ export function AuthControls({ t }: Props) {
       {email ? (
         <div className="flex items-center gap-2">
           <span className="hidden max-w-36 truncate text-xs text-zinc-600 dark:text-zinc-300 sm:inline" title={email}>{email}</span>
-          <button onClick={signOut} disabled={busy} className="glass glass-press inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs disabled:opacity-50">
-            <LogOut size={14} />{busy ? t.loginBusy : t.logout}
+          <button onClick={signOut} disabled={busy} aria-label={t.logout} className="glass glass-press inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs disabled:opacity-50">
+            <LogOut size={14} /><span className="hidden sm:inline">{busy ? t.loginBusy : t.logout}</span>
           </button>
         </div>
       ) : (
         <button onClick={signIn} disabled={!supabase || busy}
-          title={!supabase ? t.loginUnavailable : t.loginGoogle}
+          title={!supabase ? t.loginUnavailable : t.loginGoogle} aria-label={!supabase ? t.loginUnavailable : t.loginGoogle}
           className="glass glass-press inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50">
-          <LogIn size={14} />{busy ? t.loginBusy : t.loginGoogle}
+          <LogIn size={14} /><span className="hidden sm:inline">{busy ? t.loginBusy : t.loginGoogle}</span>
         </button>
       )}
       {error && <span role="alert" className="max-w-48 text-right text-[10px] text-red-600 dark:text-red-400">{error}</span>}
