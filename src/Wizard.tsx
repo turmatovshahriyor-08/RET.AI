@@ -3,7 +3,7 @@ import { Check, ExternalLink, X } from 'lucide-react';
 import type { Category, Tool } from './data';
 import { Stars } from './Reviews';
 
-const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
+const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 
 interface Props {
   tools: Tool[];
