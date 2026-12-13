@@ -1,15 +1,18 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 
 const site = 'https://turmatovshahriyor-08.github.io/RET.AI/';
 const today = new Date().toISOString().slice(0, 10);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const slugify = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// Read tools from src/data.ts (one tool per line)
-const src = readFileSync('src/data.ts', 'utf8');
-const re = /\{ name: '([^']+)', category: '(\w+)', pricing: '(\w+)', desc: '((?:[^'\\]|\\.)*)'/g;
-const found = [];
-for (let m; (m = re.exec(src)); ) found.push({ name: m[1], desc: m[4].replace(/\\'/g, "'") });
+// Load the real tool list from src/data.ts (works with any quoting or formatting)
+const dataFile = resolve('.tmp/sitemap-data.mjs');
+await build({ entryPoints: ['src/data.ts'], bundle: true, platform: 'node', format: 'esm', outfile: dataFile, logLevel: 'error' });
+const { tools } = await import(pathToFileURL(dataFile).href);
+const found = tools.map((t) => ({ name: t.name, desc: t.desc }));
 if (!found.length) throw new Error('No tools found in src/data.ts');
 
 // One static page per tool: same app, tool-specific title and description for search engines
