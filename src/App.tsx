@@ -146,25 +146,25 @@ export default function App() {
   const issueUrl = `https://github.com/turmatovshahriyor-08/RET.AI/issues/new?title=${encodeURIComponent('Tool suggestion: ')}&body=${encodeURIComponent('Name:\nWebsite:\nCategory:\nPricing (free / freemium / paid):\nWhy it should be listed:\n')}`;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6">
-      <header className="glass flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-3xl py-2 pl-5 pr-2 sm:rounded-full">
+    <div className="mx-auto w-full max-w-6xl px-3 pb-36 pt-3 sm:px-5 sm:pb-32 sm:pt-5 lg:px-8">
+      <header className="glass sticky top-2 z-40 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl px-3 py-2 sm:top-3 sm:rounded-full sm:pl-5 sm:pr-2">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={toggleTheme} />
         </div>
       </header>
 
-      <section className="py-12 sm:py-16">
-        <h1 className="max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t.title}</h1>
+      <section className="py-9 sm:py-12 lg:py-16">
+        <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <div className="mt-8 flex max-w-xl flex-wrap gap-3">
-          <label className="relative block min-w-[14rem] flex-1">
+        <div className="mt-6 flex w-full max-w-xl flex-col gap-3 sm:mt-8 sm:flex-row">
+          <label className="relative block min-w-0 flex-1">
             <span className="sr-only">{t.search}</span>
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}
               className="glass w-full rounded-full py-3.5 pl-11 pr-5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400" />
           </label>
-          <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm text-white">
+          <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm text-white">
             <Sparkles size={16} />{t.findMine}
           </button>
         </div>
@@ -200,7 +200,7 @@ export default function App() {
       {shown.length === 0 ? (
         <p className="glass mt-10 rounded-3xl p-8 text-center text-zinc-700 dark:text-zinc-300">{t.empty}</p>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {shown.map((x) => {
             const on = picked.includes(x.name);
             const s = stats(x.name);
@@ -264,8 +264,8 @@ export default function App() {
       )}
 
       {picked.length > 0 && (
-        <aside className="glass fixed inset-x-3 bottom-3 mx-auto flex max-w-5xl flex-wrap items-center gap-2 rounded-3xl p-3">
-          <ul className="flex flex-1 flex-wrap gap-2">
+        <aside className="glass fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-6xl flex-col gap-2 rounded-2xl p-2.5 sm:inset-x-4 sm:bottom-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:rounded-3xl sm:p-3">
+          <ul className="flex w-full min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
             {chosen.map((x) => (
               <li key={x.name} className="glass inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm">
                 {x.name}
@@ -274,12 +274,12 @@ export default function App() {
             ))}
             {picked.length < 2 && <li className="self-center text-xs text-zinc-600 dark:text-zinc-400">{t.pick}</li>}
           </ul>
-          <span className="text-xs text-zinc-600 dark:text-zinc-400">{picked.length}/{MAX_COMPARE} {t.selected}</span>
-          <button onClick={() => setPicked([])} className="glass glass-press rounded-full px-3.5 py-1.5 text-sm">{t.clear}</button>
+          <span className="hidden text-xs text-zinc-600 dark:text-zinc-400 sm:inline">{picked.length}/{MAX_COMPARE} {t.selected}</span>
+          <div className="flex w-full items-center justify-end gap-2 sm:w-auto"><span className="mr-auto text-xs text-zinc-600 dark:text-zinc-400 sm:hidden">{picked.length}/{MAX_COMPARE} {t.selected}</span><button onClick={() => setPicked([])} className="glass glass-press rounded-full px-3.5 py-2 text-sm">{t.clear}</button>
           <button onClick={() => setCompareOpen(true)} disabled={picked.length < 2}
             className="glass-active glass-press rounded-full px-4 py-1.5 text-sm text-white disabled:opacity-50">
             {t.compareNow} ({picked.length})
-          </button>
+          </button></div>
         </aside>
       )}
     </div>
