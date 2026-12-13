@@ -75,3 +75,14 @@ body {
 
 .glass-strong { --glass-bg: rgba(255, 255, 255, 0.78); --glass-lo: rgba(255, 255, 255, 0.5); }
 .dark .glass-strong { --glass-bg: rgba(34, 30, 52, 0.78); --glass-lo: rgba(34, 30, 52, 0.6); }
+
+/* Native controls follow the theme, so the sort dropdown list is readable in dark mode */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+select option { background: #ffffff; color: #18181b; }
+.dark select option { background: #1e1b2e; color: #f4f4f5; }
+
+/* 16px+ inputs stop iOS Safari from zooming the page when a field is focused */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px; }
+}

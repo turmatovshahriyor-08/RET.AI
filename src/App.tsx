@@ -98,9 +98,9 @@ export default function App() {
       (!onlyFav || favs.includes(x.name)) &&
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)));
-    if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg || a.name.localeCompare(b.name));
+    if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === 'price') list.sort((a, b) => priceRank[a.pricing] - priceRank[b.pricing] || a.name.localeCompare(b.name));
+    if (sort === 'price') list.sort((a, b) => priceRank[a.pricing] - priceRank[b.pricing]);
     return list;
   }, [query, cat, price, sort, onlyFav, favs, flags, stats]);
 
@@ -173,7 +173,7 @@ export default function App() {
           ))}
           <label className="ml-auto flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
             {t.sort}
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="glass rounded-full px-3 py-1.5 text-zinc-900 dark:text-zinc-100">
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="glass rounded-full py-1.5 pl-3 pr-2 text-zinc-900 dark:text-zinc-100">
               {sorts.map((s) => <option key={s} value={s}>{t[sortKey[s]]}</option>)}
             </select>
           </label>
