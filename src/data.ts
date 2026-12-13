@@ -20,6 +20,22 @@ export interface Tool {
 export const slugify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const tools: Tool[] = [
+  { name: 'Mistral Le Chat', category: 'chat', pricing: 'freemium', desc: 'Chat assistant from Mistral AI for writing, research and everyday tasks.', url: 'https://chat.mistral.ai/' },
+  { name: 'Qwen Chat', category: 'chat', pricing: 'free', desc: 'Alibaba Qwen assistant for chat, reasoning, coding and multimodal tasks.', url: 'https://chat.qwen.ai/' },
+  { name: 'Grok', category: 'chat', pricing: 'freemium', desc: 'Conversational assistant from xAI with search and reasoning features.', url: 'https://grok.com/' },
+  { name: 'Google AI Studio', category: 'coding', pricing: 'free', desc: 'Prototype with Gemini models and build applications using the Gemini API.', url: 'https://aistudio.google.com/' },
+  { name: 'Bolt.new', category: 'coding', pricing: 'freemium', desc: 'Build and preview full-stack web applications from prompts in the browser.', url: 'https://bolt.new/' },
+  { name: 'Cline', category: 'coding', pricing: 'free', desc: 'Open-source coding agent that can edit files and run development tools in your editor.', url: 'https://cline.bot/', openSource: true },
+  { name: 'Aider', category: 'coding', pricing: 'free', desc: 'Open-source AI pair programmer that works with your local Git repository.', url: 'https://aider.chat/', openSource: true },
+  { name: 'Canva AI', category: 'image', pricing: 'freemium', desc: 'AI-powered design and image creation tools inside Canva.', url: 'https://www.canva.com/ai-image-generator/' },
+  { name: 'Recraft', category: 'image', pricing: 'freemium', desc: 'Create and edit images, illustrations, icons and vector-style graphics.', url: 'https://www.recraft.ai/' },
+  { name: 'Kling AI', category: 'video', pricing: 'freemium', desc: 'Generate and edit videos from text prompts and reference images.', url: 'https://klingai.com/' },
+  { name: 'HeyGen', category: 'video', pricing: 'freemium', desc: 'Create AI avatar videos, translated videos and presenter-style content.', url: 'https://www.heygen.com/' },
+  { name: 'Synthesia', category: 'video', pricing: 'freemium', desc: 'Create presenter videos with AI avatars and multilingual voiceovers.', url: 'https://www.synthesia.io/' },
+  { name: 'Descript', category: 'audio', pricing: 'freemium', desc: 'Edit audio and video using text-based editing, transcription and AI tools.', url: 'https://www.descript.com/' },
+  { name: 'Zapier', category: 'productivity', pricing: 'freemium', desc: 'Automate tasks between apps and connect AI-powered workflows.', url: 'https://zapier.com/' , priceUSD: 19.99 },
+  { name: 'DeepL', category: 'productivity', pricing: 'freemium', desc: 'Translate text and documents and improve writing with AI assistance.', url: 'https://www.deepl.com/translator', priceUSD: 8.74 },
+
   { name: 'ChatGPT', category: 'chat', pricing: 'freemium', desc: 'General-purpose assistant for writing, analysis and questions.', url: 'https://chatgpt.com', priceUSD: 20, uz: true },
   { name: 'Claude', category: 'chat', pricing: 'freemium', desc: 'Assistant for long documents, writing, coding and research.', url: 'https://claude.ai', priceUSD: 20, uz: true },
   { name: 'Gemini', category: 'chat', pricing: 'freemium', desc: 'Google\'s assistant, connected to Search, Docs and Gmail.', url: 'https://gemini.google.com', priceUSD: 20, uz: true },
