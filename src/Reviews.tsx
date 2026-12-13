@@ -100,11 +100,11 @@ export function ReviewsDialog({ tool, reviews, t, locale, shared, loading, onSav
           <StarInput value={rating} onChange={setRating} label={t.yourRating} />
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t.name} className={field} aria-label={t.name} />
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} placeholder={t.comment} className={field} aria-label={t.comment} />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="submit" disabled={!rating || loading || saving} className="glass-active glass-press rounded-full px-5 py-2 text-sm text-white disabled:opacity-50">
               {mine ? t.update : t.submit}
             </button>
-            {mine && <button type="button" onClick={async () => { setSaving(true); const ok = await onRemove(); setSaving(false); if (!ok) { setError(t.deleteFailed); return; } setError(""); setRating(0); setName(""); setText(""); }} className="glass glass-press rounded-full px-4 py-2 text-sm">{t.remove}</button>}
+            {mine && <button type="button" onClick={async () => { setSaving(true); const ok = await onRemove(); setSaving(false); if (!ok) { setError(t.deleteFailed); return; } setError(""); setRating(0); setName(""); setText(""); }} disabled={loading || saving} className="glass glass-press rounded-full px-4 py-2 text-sm disabled:opacity-50">{t.remove}</button>}
             {loading && <span className="text-xs text-zinc-600 dark:text-zinc-400">{t.loadingReviews}</span>}{!rating && <span className="text-xs text-zinc-600 dark:text-zinc-400">{t.pickStars}</span>}{error && <span role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</span>}
           </div>
         </form>
