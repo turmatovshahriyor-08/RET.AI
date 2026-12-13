@@ -56,7 +56,7 @@ export default function App() {
   const [compareOpen, setCompareOpen] = useState(() => initialPicked().length >= 2);
   const [openTool, setOpenTool] = useState<string | null>(toolFromPath);
   const [wizard, setWizard] = useState(false);
-  const { reviews, save, remove, stats, shared } = useReviews();
+  const { reviews, save, remove, stats, shared, loading: reviewsLoading } = useReviews();
   const { favs, toggle: toggleFav } = useFavorites();
   const rate = useRate();
   const t = ui[lang];
@@ -240,7 +240,7 @@ export default function App() {
       {wizard && <Wizard tools={tools} stats={stats} t={t} picked={picked} onToggle={toggle} onClose={() => setWizard(false)} />}
 
       {openTool && (
-        <ReviewsDialog key={openTool} tool={openTool} t={t} locale={locales[lang]} shared={shared}
+        <ReviewsDialog key={openTool} tool={openTool} t={t} locale={locales[lang]} shared={shared} loading={reviewsLoading}
           reviews={reviews.filter((r) => r.tool === openTool)}
           onSave={(rating, name, text) => save(openTool, rating, name, text)}
           onRemove={() => remove(openTool)}
