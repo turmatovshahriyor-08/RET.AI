@@ -67,7 +67,7 @@ export const tools: Tool[] = [
   { name: "Poe", category: 'chat', pricing: 'freemium', desc: "Chat with many AI models and custom bots in one place.", url: "https://poe.com/" },
   { name: "Meta AI", category: 'chat', pricing: 'free', desc: "Meta's AI assistant for questions, image creation and everyday help.", url: "https://www.meta.ai/" },
   { name: "HuggingChat", category: 'chat', pricing: 'free', desc: "Chat interface for trying open-source language models.", url: "https://huggingface.co/chat/" },
-  { name: "FLUX", category: 'image', pricing: 'freemium', desc: "Image generation models from Black Forest Labs.", url: "https:// BlackForestLabs.ai/" },
+  { name: "FLUX", category: 'image', pricing: 'freemium', desc: "Image generation models from Black Forest Labs.", url: "https://bfl.ai/" },
   { name: "Krea AI", category: 'image', pricing: 'freemium', desc: "Create and enhance images and videos with generative AI.", url: "https://www.krea.ai/" },
   { name: "Photoroom", category: 'image', pricing: 'freemium', desc: "AI photo editor for product images and background removal.", url: "https://www.photoroom.com/" },
   { name: "Lovable", category: 'coding', pricing: 'freemium', desc: "Build full-stack web apps by describing what you want.", url: "https://lovable.dev/" },
