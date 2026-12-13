@@ -135,6 +135,12 @@ export default function App() {
     return `${usd} ≈ ${uzs} ${t.cur}`;
   };
 
+  const toggleTheme = () => {
+    const updateTheme = () => setDark((value) => !value);
+    if (document.startViewTransition) document.startViewTransition(updateTheme);
+    else updateTheme();
+  };
+
   const chip = (active: boolean) =>
     `glass-press rounded-full px-4 py-1.5 text-sm ${active ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`;
   const issueUrl = `https://github.com/turmatovshahriyor-08/RET.AI/issues/new?title=${encodeURIComponent('Tool suggestion: ')}&body=${encodeURIComponent('Name:\nWebsite:\nCategory:\nPricing (free / freemium / paid):\nWhy it should be listed:\n')}`;
@@ -144,7 +150,7 @@ export default function App() {
       <header className="glass flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-3xl py-2 pl-5 pr-2 sm:rounded-full">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={() => setDark((value) => !value)} />
+          <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={toggleTheme} />
         </div>
       </header>
 
