@@ -30,3 +30,9 @@ create policy "update own review" on public.reviews
 drop policy if exists "delete own review" on public.reviews;
 create policy "delete own review" on public.reviews
   for delete to authenticated using (user_id = auth.uid());
+
+-- API access. Needed when the project does not expose new tables automatically;
+-- harmless otherwise. Row Level Security above still decides which rows are allowed.
+grant usage on schema public to anon, authenticated;
+grant select on public.reviews to anon, authenticated;
+grant insert, update, delete on public.reviews to authenticated;
