@@ -1,6 +1,6 @@
 # RETint (RET.AI)
 
-Catalog to discover, compare and review 43 AI tools. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Interface and tool descriptions: English, Russian and Uzbek.
+Catalog to discover, compare and review 81 AI tools across 18 categories. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Interface and tool descriptions: English, Russian and Uzbek.
 
 Live: https://turmatovshahriyor-08.github.io/RET.AI/
 
