@@ -127,3 +127,57 @@ button, a, select { touch-action: manipulation; }
 @media (min-width: 1280px) {
   #root > div { max-width: 1152px; }
 }
+
+/* Profile menu: liquid-glass pop. Bottom sheet on phones, dropdown from the avatar on larger screens */
+.liquid-pop {
+  --pop-y: 22px;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity, filter;
+  animation: liquid-in 0.46s cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
+}
+.liquid-pop.is-closing { animation: liquid-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
+@media (min-width: 640px) {
+  .liquid-pop { --pop-y: -12px; transform-origin: 100% 0; }
+}
+@keyframes liquid-in {
+  0%   { opacity: 0; transform: translateY(var(--pop-y)) scale(0.55, 0.3); border-radius: 3rem; filter: blur(14px) saturate(2); }
+  55%  { opacity: 1; transform: translateY(0) scale(1.035, 1.03); border-radius: 1.75rem; filter: blur(1px); }
+  100% { opacity: 1; transform: none; border-radius: 1.5rem; filter: none; }
+}
+@keyframes liquid-out {
+  to { opacity: 0; transform: translateY(var(--pop-y)) scale(0.85, 0.55); filter: blur(10px); }
+}
+/* light sweeping across the glass as it settles */
+.liquid-pop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 48%, transparent 66%);
+  transform: translateX(-115%);
+  animation: liquid-sheen 0.9s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dark .liquid-pop::after { background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 48%, transparent 66%); }
+@keyframes liquid-sheen { to { transform: translateX(115%); } }
+/* contents rise in one after another */
+.liquid-pop > * { animation: liquid-item 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.liquid-pop > *:nth-child(1) { animation-delay: 0.10s; }
+.liquid-pop > *:nth-child(2) { animation-delay: 0.14s; }
+.liquid-pop > *:nth-child(3) { animation-delay: 0.18s; }
+.liquid-pop > *:nth-child(4) { animation-delay: 0.22s; }
+.liquid-pop > *:nth-child(5) { animation-delay: 0.26s; }
+.liquid-pop > *:nth-child(6) { animation-delay: 0.30s; }
+.liquid-pop > *:nth-child(7) { animation-delay: 0.34s; }
+.liquid-pop.is-closing > * { animation: none; }
+@keyframes liquid-item { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.liquid-scrim { animation: liquid-fade 0.25s ease-out both; }
+.liquid-scrim.is-closing { animation: liquid-fade-out 0.2s ease-in both; }
+@keyframes liquid-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes liquid-fade-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-pop, .liquid-pop::after, .liquid-pop > *, .liquid-scrim { animation: none !important; }
+  .liquid-pop::after { display: none; }
+}

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Search, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine } from 'lucide-react';
 import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './useReviews';
 import { useRate } from './rate';
@@ -37,12 +38,13 @@ function toolFromPath(): string | null {
   return (m && tools.find((x) => slugify(x.name) === m[1])?.name) || null;
 }
 
+// First visit: light theme. After that, whatever the person last chose.
 function initialDark(): boolean {
   try {
-    const saved = localStorage.getItem('theme');
-    if (saved) return saved === 'dark';
-  } catch { /* storage unavailable */ }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return localStorage.getItem('theme') === 'dark';
+  } catch {
+    return false;
+  }
 }
 
 export default function App() {
@@ -65,8 +67,11 @@ export default function App() {
   const t = ui[lang];
   const describe = (tool: Tool) => getToolDescription(tool, lang);
 
+  const themeChosen = useRef(false);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
+    // Only an explicit choice is saved, so a first visit never counts as a decision
+    if (!themeChosen.current) return;
     try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* ignore */ }
   }, [dark]);
 
@@ -136,9 +141,16 @@ export default function App() {
   };
 
   const toggleTheme = () => {
-    const updateTheme = () => setDark((value) => !value);
-    if (document.startViewTransition) document.startViewTransition(updateTheme);
-    else updateTheme();
+    themeChosen.current = true;
+    const next = !dark;
+    const root = document.documentElement;
+    // Change the DOM synchronously so the view transition captures the new theme
+    const apply = () => { root.classList.toggle('dark', next); flushSync(() => setDark(next)); };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
+    if (document.startViewTransition) { document.startViewTransition(apply); return; }
+    root.classList.add('theme-anim');
+    apply();
+    window.setTimeout(() => root.classList.remove('theme-anim'), 450);
   };
 
   const chip = (active: boolean) =>
@@ -158,12 +170,19 @@ export default function App() {
         <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
         <div className="mt-6 flex w-full max-w-xl flex-col gap-3 sm:mt-8 sm:flex-row">
-          <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">{t.search}</span>
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}
-              className="glass w-full rounded-full py-3.5 pl-11 pr-5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400" />
-          </label>
+          <div className="relative block min-w-0 flex-1">
+            <label htmlFor="tool-search" className="sr-only">{t.search}</label>
+            {/* z-10 keeps the icon above the blurred glass; otherwise the blur smears it away */}
+            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-zinc-600 dark:text-zinc-300" size={18} />
+            <input id="tool-search" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}
+              className="glass min-h-12 w-full rounded-full py-3.5 pl-11 pr-12 placeholder:text-zinc-500 dark:placeholder:text-zinc-400" />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label={t.clearSearch}
+                className="glass-press absolute right-1.5 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-zinc-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
+                <X size={16} />
+              </button>
+            )}
+          </div>
           <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm text-white">
             <Sparkles size={16} />{t.findMine}
           </button>
@@ -219,9 +238,13 @@ export default function App() {
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
                 <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
                 {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}</p>}
-                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`} className="glass-press mt-3 flex items-center gap-2 self-start text-sm">
-                  <Stars value={s.avg} />
-                  <span className="text-zinc-700 dark:text-zinc-300">{s.count ? `${s.avg.toFixed(1)} (${s.count})` : t.rate}</span>
+                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`}
+                  className="glass glass-press mt-3 flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-2 text-sm">
+                  <span className="inline-flex items-center gap-2">
+                    <Stars value={s.avg} />
+                    {s.count > 0 && <span className="font-medium text-zinc-800 dark:text-zinc-100">{s.avg.toFixed(1)} ({s.count})</span>}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-accent-700 dark:text-accent-300"><PenLine size={15} />{t.rate}</span>
                 </button>
                 <div className="mt-4 flex items-center justify-between">
                   <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">

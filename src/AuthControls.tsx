@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound, Languages, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -46,8 +47,13 @@ interface Props {
 
 export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Props) {
   const [user, setUser] = useState<Profile | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  // 'closing' keeps the menu mounted just long enough to play its exit animation
+  const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed');
+  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const menuOpen = menu === 'open';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -62,16 +68,34 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
     return () => subscription.unsubscribe();
   }, []);
 
+  const measure = useCallback(() => {
+    const r = buttonRef.current?.getBoundingClientRect();
+    if (r) setAnchor({ top: r.bottom + 12, right: Math.max(8, window.innerWidth - r.right) });
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setMenu((cur) => (cur === 'open' ? 'closing' : cur));
+    window.clearTimeout(closeTimer.current);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    closeTimer.current = window.setTimeout(() => setMenu('closed'), reduce ? 0 : 200);
+  }, []);
+
+  const openMenu = () => {
+    window.clearTimeout(closeTimer.current);
+    measure();
+    setMenu('open');
+  };
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
   useEffect(() => {
     if (!menuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
-    document.addEventListener('pointerdown', onPointerDown);
+    panelRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') { closeMenu(); buttonRef.current?.focus(); } };
     document.addEventListener('keydown', onKeyDown);
-    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown); };
-  }, [menuOpen]);
+    window.addEventListener('resize', measure);
+    return () => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('resize', measure); };
+  }, [menuOpen, closeMenu, measure]);
 
   const signIn = async () => {
     if (!supabase || busy) return;
@@ -106,64 +130,75 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
     }
   };
 
+  const seg = 'min-h-11 rounded-xl px-2 text-sm font-semibold';
+
   return (
-    <div className="relative" ref={menuRef}>
-      <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={menuOpen}
+    <div className="relative">
+      <button ref={buttonRef} type="button" onClick={() => (menuOpen ? closeMenu() : openMenu())} aria-haspopup="menu" aria-expanded={menuOpen}
         aria-label={t.profileMenu} title={user?.name ?? t.profileMenu}
-        className="glass glass-press inline-flex items-center gap-2 rounded-full p-1.5 pr-3">
+        className="glass glass-press inline-flex min-h-11 items-center gap-2 rounded-full p-1.5 pr-3">
         {user ? <Avatar profile={user} /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-600 text-white"><UserRound size={17} /></span>}
-        <ChevronDown size={15} className={menuOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+        <ChevronDown size={15} className={menuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </button>
-      {menuOpen && (
-        <div role="menu" aria-label={t.profileMenu} className="glass glass-strong absolute right-0 top-full z-50 mt-3 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-3xl p-3 text-left shadow-2xl">
-          <div className="flex items-center gap-3 px-2 py-2">
-            {user ? <Avatar profile={user} /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-600 text-white"><UserRound size={19} /></span>}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{user?.name ?? t.guest}</p>
-              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{user?.email ?? t.notSignedIn}</p>
+
+      {/* Rendered in <body>: the glass header would otherwise trap position:fixed inside itself */}
+      {menu !== 'closed' && createPortal(
+        <>
+          <div aria-hidden="true" onClick={closeMenu}
+            className={`liquid-scrim fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] sm:bg-transparent sm:backdrop-blur-none ${menu === 'closing' ? 'is-closing' : ''}`} />
+          <div ref={panelRef} role="menu" tabIndex={-1} aria-label={t.profileMenu}
+            style={anchor ? ({ '--menu-top': `${anchor.top}px`, '--menu-right': `${anchor.right}px` } as CSSProperties) : undefined}
+            className={`liquid-pop glass glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[51] max-h-[min(34rem,calc(100dvh-1.5rem))] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-3 text-left shadow-2xl outline-none sm:inset-x-auto sm:bottom-auto sm:w-80 sm:[right:var(--menu-right)] sm:[top:var(--menu-top)] ${menu === 'closing' ? 'is-closing' : ''}`}>
+            <div className="flex items-center gap-3 px-2 py-2">
+              {user ? <Avatar profile={user} /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-600 text-white"><UserRound size={19} /></span>}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{user?.name ?? t.guest}</p>
+                <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{user?.email ?? t.notSignedIn}</p>
+              </div>
+              <button type="button" onClick={closeMenu} aria-label={t.close} className="grid h-10 w-10 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><X size={18} /></button>
             </div>
-            <button type="button" onClick={() => setMenuOpen(false)} aria-label={t.close} className="rounded-full p-1.5 hover:bg-black/5 dark:hover:bg-white/10"><X size={16} /></button>
-          </div>
-          <div className="my-2 border-t border-black/10 dark:border-white/10" />
-          <div className="px-2 py-2">
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500"><Languages size={14} />{t.language}</p>
-            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5">
-              {(["uz", "en", "ru"] as const).map((code) => (
-                <button key={code} type="button" onClick={() => onLangChange(code)} aria-pressed={lang === code}
-                  className={lang === code ? "glass-active rounded-xl px-2 py-2 text-xs font-semibold uppercase text-white" : "rounded-xl px-2 py-2 text-xs font-semibold uppercase text-zinc-700 hover:bg-white/60 dark:text-zinc-200 dark:hover:bg-white/10"}>
-                  {code === "uz" ? "O‘zbek" : code === "en" ? "English" : "Русский"}
+            <div className="my-2 border-t border-black/10 dark:border-white/10" />
+            <div className="px-2 py-2">
+              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400"><Languages size={14} />{t.language}</p>
+              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5">
+                {(['uz', 'en', 'ru'] as const).map((code) => (
+                  <button key={code} type="button" onClick={() => onLangChange(code)} aria-pressed={lang === code}
+                    className={`${seg} ${lang === code ? 'glass-active text-white' : 'text-zinc-700 hover:bg-white/60 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
+                    {code === 'uz' ? 'O‘zbek' : code === 'en' ? 'English' : 'Русский'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="px-2 py-2">
+              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
+                {dark ? <Moon size={14} /> : <Sun size={14} />}{t.appearance}
+              </p>
+              <div className="relative grid grid-cols-2 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5" role="group" aria-label={t.appearance}>
+                <span aria-hidden="true" className={`absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-xl glass-active shadow-sm transition-transform duration-300 ease-out ${dark ? 'translate-x-[calc(100%+0.25rem)]' : 'translate-x-0'}`} />
+                <button type="button" onClick={() => { if (dark) onToggleTheme(); }} aria-pressed={!dark}
+                  className={`${seg} relative z-10 inline-flex items-center justify-center gap-2 transition-colors duration-200 ${!dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
+                  <Sun size={15} />{t.lightMode}
                 </button>
-              ))}
+                <button type="button" onClick={() => { if (!dark) onToggleTheme(); }} aria-pressed={dark}
+                  className={`${seg} relative z-10 inline-flex items-center justify-center gap-2 transition-colors duration-200 ${dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
+                  <Moon size={15} />{t.darkMode}
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="px-2 py-2">
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              {dark ? <Moon size={14} /> : <Sun size={14} />}{t.appearance}
-            </p>
-            <div className="relative grid grid-cols-2 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5" role="group" aria-label={t.appearance}>
-              <span aria-hidden="true" className={`absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-xl glass-active shadow-sm transition-transform duration-300 ease-out ${dark ? 'translate-x-[calc(100%+0.25rem)]' : 'translate-x-0'}`} />
-              <button type="button" onClick={() => { if (dark) onToggleTheme(); }} aria-pressed={!dark}
-                className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition-colors duration-200 ${!dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
-                <Sun size={14} />{t.lightMode}
+            <div className="my-2 border-t border-black/10 dark:border-white/10" />
+            {user ? (
+              <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-sm text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400">
+                <LogOut size={17} /><span>{busy ? t.loginBusy : t.logout}</span>
               </button>
-              <button type="button" onClick={() => { if (!dark) onToggleTheme(); }} aria-pressed={dark}
-                className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition-colors duration-200 ${dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
-                <Moon size={14} />{t.darkMode}
+            ) : (
+              <button type="button" role="menuitem" onClick={signIn} disabled={!supabase || busy} title={!supabase ? t.loginUnavailable : t.loginGoogle} className="glass-active glass-press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+                <LogIn size={16} /><span>{busy ? t.loginBusy : t.loginGoogle}</span>
               </button>
-            </div>
+            )}
+            {error && <p role="alert" className="mt-2 break-words px-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
           </div>
-          <div className="my-2 border-t border-black/10 dark:border-white/10" />
-          {user ? (
-            <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-red-600 hover:bg-red-500/10 disabled:opacity-50">
-              <LogOut size={17} /><span>{busy ? t.loginBusy : t.logout}</span>
-            </button>
-          ) : (
-            <button type="button" role="menuitem" onClick={signIn} disabled={!supabase || busy} title={!supabase ? t.loginUnavailable : t.loginGoogle} className="glass-active flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-              <LogIn size={16} /><span>{busy ? t.loginBusy : t.loginGoogle}</span>
-            </button>
-          )}
-          {error && <p role="alert" className="mt-2 break-words px-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
-        </div>
+        </>,
+        document.body,
       )}
     </div>
   );
