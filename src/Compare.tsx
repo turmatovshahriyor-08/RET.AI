@@ -49,10 +49,10 @@ export function CompareDialog({ items, stats, t, description, escEnabled, shareU
   const row = 'border-t border-white/40 dark:border-white/10';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={t.compare}
-        className="glass glass-strong flex max-h-[92dvh] w-full max-w-4xl flex-col rounded-2xl p-3 sm:rounded-3xl sm:p-5">
+        className="glass glass-strong flex max-h-[92vh] max-h-[92dvh] w-full max-w-4xl flex-col rounded-2xl p-3 sm:rounded-3xl sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">{t.compare}</h2>
           <div className="flex flex-wrap items-center justify-end gap-2">
