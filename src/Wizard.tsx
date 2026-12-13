@@ -8,13 +8,14 @@ const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'producti
 interface Props {
   tools: Tool[];
   stats: (name: string) => { avg: number; count: number };
+  description: (tool: Tool) => string;
   t: Record<string, string>;
   picked: string[];
   onToggle: (name: string) => void;
   onClose: () => void;
 }
 
-export function Wizard({ tools, stats, t, picked, onToggle, onClose }: Props) {
+export function Wizard({ tools, stats, t, description, picked, onToggle, onClose }: Props) {
   const [goal, setGoal] = useState<Category | null>(null);
   const [freeOnly, setFreeOnly] = useState<boolean | null>(null);
   const [needUz, setNeedUz] = useState<boolean | null>(null);
@@ -75,7 +76,7 @@ export function Wizard({ tools, stats, t, picked, onToggle, onClose }: Props) {
                       <span className="font-semibold">{x.name}</span>
                       {stats(x.name).count > 0 && <Stars value={stats(x.name).avg} size={14} />}
                     </div>
-                    <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">{x.desc}</p>
+                    <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">{description(x)}</p>
                     <div className="mt-2 flex gap-2 text-sm">
                       <a href={x.url} target="_blank" rel="noopener noreferrer" className="glass glass-press inline-flex items-center gap-1 rounded-full px-3 py-1">{t.visit} <ExternalLink size={13} /></a>
                       <button onClick={() => onToggle(x.name)} aria-pressed={picked.includes(x.name)} className={`glass-press inline-flex items-center gap-1 rounded-full px-3 py-1 ${picked.includes(x.name) ? 'glass-active text-white' : 'glass'}`}>
