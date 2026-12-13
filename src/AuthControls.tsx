@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { LogIn, LogOut } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound, Languages, Heart, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
@@ -38,10 +38,17 @@ function Avatar({ profile }: { profile: Profile }) {
 
 interface Props {
   t: Record<string, string>;
+  lang: 'en' | 'ru' | 'uz';
+  onLangChange: (lang: 'en' | 'ru' | 'uz') => void;
+  dark: boolean;
+  onToggleTheme: () => void;
+  onFavorites: () => void;
 }
 
-export function AuthControls({ t }: Props) {
+export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme, onFavorites }: Props) {
   const [user, setUser] = useState<Profile | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -55,6 +62,17 @@ export function AuthControls({ t }: Props) {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown); };
+  }, [menuOpen]);
 
   const signIn = async () => {
     if (!supabase || busy) return;
@@ -90,22 +108,54 @@ export function AuthControls({ t }: Props) {
   };
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      {user ? (
-        <div className="flex items-center gap-2">
-          <Avatar key={user.avatar ?? 'none'} profile={user} />
-          <button onClick={signOut} disabled={busy} aria-label={t.logout} className="glass glass-press inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs disabled:opacity-50">
-            <LogOut size={14} /><span className="hidden sm:inline">{busy ? t.loginBusy : t.logout}</span>
+    <div className="relative" ref={menuRef}>
+      <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={menuOpen}
+        aria-label={t.profileMenu} title={user?.name ?? t.profileMenu}
+        className="glass glass-press inline-flex items-center gap-2 rounded-full p-1.5 pr-3">
+        {user ? <Avatar profile={user} /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-600 text-white"><UserRound size={17} /></span>}
+        <ChevronDown size={15} className={menuOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+      </button>
+      {menuOpen && (
+        <div role="menu" aria-label={t.profileMenu} className="glass glass-strong absolute right-0 top-full z-50 mt-3 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-3xl p-3 text-left shadow-2xl">
+          <div className="flex items-center gap-3 px-2 py-2">
+            {user ? <Avatar profile={user} /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-600 text-white"><UserRound size={19} /></span>}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{user?.name ?? t.guest}</p>
+              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{user?.email ?? t.notSignedIn}</p>
+            </div>
+            <button type="button" onClick={() => setMenuOpen(false)} aria-label={t.close} className="rounded-full p-1.5 hover:bg-black/5 dark:hover:bg-white/10"><X size={16} /></button>
+          </div>
+          <div className="my-2 border-t border-black/10 dark:border-white/10" />
+          <div className="px-2 py-2">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500"><Languages size={14} />{t.language}</p>
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5">
+              {(["uz", "en", "ru"] as const).map((code) => (
+                <button key={code} type="button" onClick={() => onLangChange(code)} aria-pressed={lang === code}
+                  className={lang === code ? "glass-active rounded-xl px-2 py-2 text-xs font-semibold uppercase text-white" : "rounded-xl px-2 py-2 text-xs font-semibold uppercase text-zinc-700 hover:bg-white/60 dark:text-zinc-200 dark:hover:bg-white/10"}>
+                  {code === "uz" ? "O‘zbek" : code === "en" ? "English" : "Русский"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" role="menuitem" onClick={onToggleTheme} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-zinc-800 hover:bg-black/5 dark:text-zinc-100 dark:hover:bg-white/10">
+            {dark ? <Sun size={17} /> : <Moon size={17} />}<span className="flex-1 text-left">{t.appearance}</span><span className="text-xs text-zinc-500">{dark ? t.lightMode : t.darkMode}</span>
           </button>
+          <button type="button" role="menuitem" onClick={() => { onFavorites(); setMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-zinc-800 hover:bg-black/5 dark:text-zinc-100 dark:hover:bg-white/10">
+            <Heart size={17} /><span className="flex-1 text-left">{t.favorites}</span>
+          </button>
+          <div className="my-2 border-t border-black/10 dark:border-white/10" />
+          {user ? (
+            <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-red-600 hover:bg-red-500/10 disabled:opacity-50">
+              <LogOut size={17} /><span>{busy ? t.loginBusy : t.logout}</span>
+            </button>
+          ) : (
+            <button type="button" role="menuitem" onClick={signIn} disabled={!supabase || busy} title={!supabase ? t.loginUnavailable : t.loginGoogle} className="glass-active flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+              <LogIn size={16} /><span>{busy ? t.loginBusy : t.loginGoogle}</span>
+            </button>
+          )}
+          {error && <p role="alert" className="mt-2 break-words px-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
         </div>
-      ) : (
-        <button onClick={signIn} disabled={!supabase || busy}
-          title={!supabase ? t.loginUnavailable : t.loginGoogle} aria-label={!supabase ? t.loginUnavailable : t.loginGoogle}
-          className="glass glass-press inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50">
-          <LogIn size={14} /><span className="hidden sm:inline">{busy ? t.loginBusy : t.loginGoogle}</span>
-        </button>
       )}
-      {error && <span role="alert" className="max-w-48 text-right text-[10px] text-red-600 dark:text-red-400">{error}</span>}
     </div>
   );
 }
