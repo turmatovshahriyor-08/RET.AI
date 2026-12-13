@@ -33,6 +33,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     compare: 'Compare', clear: 'Clear', pick: 'Pick up to 3 tools to compare', category: 'Category', pricing: 'Pricing',
     chat: 'Chat', image: 'Image', coding: 'Coding', video: 'Video', audio: 'Audio', productivity: 'Productivity',
     free: 'Free', freemium: 'Free + paid', paid: 'Paid', count: 'tools', theme: 'Switch theme',
+    reviews: 'Reviews', noReviews: 'No reviews yet. Be the first.', noRatings: 'No ratings yet', yourRating: 'Your rating', name: 'Your name (optional)', comment: 'Write a review', submit: 'Post review', update: 'Update review', remove: 'Delete', close: 'Close', anonymous: 'Guest', you: 'you', localNote: 'Reviews are saved in this browser only.', rating: 'Rating', pickStars: 'Pick a star rating', rate: 'Rate & review',
   },
   ru: {
     title: 'Найдите подходящий ИИ-инструмент', sub: 'Просматривайте, фильтруйте и сравнивайте ИИ-инструменты под вашу задачу.',
@@ -40,6 +41,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     compare: 'Сравнить', clear: 'Сбросить', pick: 'Выберите до 3 инструментов для сравнения', category: 'Категория', pricing: 'Цена',
     chat: 'Чат', image: 'Изображения', coding: 'Код', video: 'Видео', audio: 'Аудио', productivity: 'Продуктивность',
     free: 'Бесплатно', freemium: 'Бесплатно + платно', paid: 'Платно', count: 'инструментов', theme: 'Сменить тему',
+    reviews: 'Отзывы', noReviews: 'Отзывов пока нет. Будьте первым.', noRatings: 'Оценок пока нет', yourRating: 'Ваша оценка', name: 'Ваше имя (необязательно)', comment: 'Напишите отзыв', submit: 'Отправить отзыв', update: 'Обновить отзыв', remove: 'Удалить', close: 'Закрыть', anonymous: 'Гость', you: 'вы', localNote: 'Отзывы сохраняются только в этом браузере.', rating: 'Рейтинг', pickStars: 'Выберите оценку', rate: 'Оценить и написать отзыв',
   },
   uz: {
     title: "Mos sun'iy intellekt vositasini toping", sub: "Vazifangizga qarab AI vositalarini ko'ring, saralang va solishtiring.",
@@ -47,5 +49,6 @@ export const ui: Record<Lang, Record<string, string>> = {
     compare: 'Solishtirish', clear: 'Tozalash', pick: "Solishtirish uchun 3 tagacha vosita tanlang", category: 'Kategoriya', pricing: 'Narx',
     chat: 'Chat', image: 'Rasm', coding: 'Dasturlash', video: 'Video', audio: 'Audio', productivity: 'Unumdorlik',
     free: 'Bepul', freemium: 'Bepul + pullik', paid: 'Pullik', count: 'ta vosita', theme: 'Mavzuni almashtirish',
+    reviews: 'Sharhlar', noReviews: "Hali sharh yo'q. Birinchi bo'ling.", noRatings: "Hali baho yo'q", yourRating: 'Bahongiz', name: 'Ismingiz (ixtiyoriy)', comment: 'Sharh yozing', submit: 'Sharhni yuborish', update: 'Sharhni yangilash', remove: "O'chirish", close: 'Yopish', anonymous: 'Mehmon', you: 'siz', localNote: 'Sharhlar faqat shu brauzerda saqlanadi.', rating: 'Reyting', pickStars: 'Yulduzcha tanlang', rate: 'Baholash va sharh',
   },
 };

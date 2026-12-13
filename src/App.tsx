@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, Sun, Moon, ExternalLink, Check } from 'lucide-react';
 import { tools, ui, type Category, type Pricing, type Lang } from './data';
+import { useReviews } from './reviews';
+import { Stars, ReviewsDialog } from './Reviews';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
 const langs: Lang[] = ['en', 'ru', 'uz'];
+const locales: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
 
 function initialLang(): Lang {
   const q = new URLSearchParams(window.location.search).get('lang');
@@ -26,6 +29,8 @@ export default function App() {
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [price, setPrice] = useState<Pricing | 'all'>('all');
   const [picked, setPicked] = useState<string[]>([]);
+  const [openTool, setOpenTool] = useState<string | null>(null);
+  const { reviews, save, remove, stats } = useReviews();
   const t = ui[lang];
 
   useEffect(() => {
@@ -114,6 +119,13 @@ export default function App() {
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}</p>
                 <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{x.desc}</p>
+                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`}
+                  className="glass-press mt-3 flex items-center gap-2 self-start text-sm">
+                  <Stars value={stats(x.name).avg} />
+                  <span className="text-zinc-700 dark:text-zinc-300">
+                    {stats(x.name).count ? `${stats(x.name).avg.toFixed(1)} (${stats(x.name).count})` : t.rate}
+                  </span>
+                </button>
                 <div className="mt-4 flex items-center justify-between">
                   <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
                     {t.visit} <ExternalLink size={14} />
@@ -129,6 +141,14 @@ export default function App() {
         </ul>
       )}
 
+      {openTool && (
+        <ReviewsDialog tool={openTool} t={t} locale={locales[lang]}
+          reviews={reviews.filter((r) => r.tool === openTool)}
+          onSave={(rating, name, text) => save(openTool, rating, name, text)}
+          onRemove={() => remove(openTool)}
+          onClose={() => setOpenTool(null)} />
+      )}
+
       {picked.length > 0 && (
         <aside className="glass fixed inset-x-3 bottom-3 mx-auto max-w-5xl rounded-3xl p-4">
           <div className="overflow-x-auto">
@@ -140,6 +160,7 @@ export default function App() {
               </tr></thead>
               <tbody>
                 <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.category}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{t[x.category]}</td>)}<td /></tr>
+                <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.rating}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{stats(x.name).count ? `${stats(x.name).avg.toFixed(1)} ★` : '–'}</td>)}<td /></tr>
                 <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.pricing}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{t[x.pricing]}</td>)}<td /></tr>
               </tbody>
             </table>

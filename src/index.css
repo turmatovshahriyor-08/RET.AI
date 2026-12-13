@@ -72,3 +72,6 @@ body {
   html { scroll-behavior: auto; }
   * { animation: none !important; transition: none !important; }
 }
+
+.glass-strong { --glass-bg: rgba(255, 255, 255, 0.78); --glass-lo: rgba(255, 255, 255, 0.5); }
+.dark .glass-strong { --glass-bg: rgba(34, 30, 52, 0.78); --glass-lo: rgba(34, 30, 52, 0.6); }
