@@ -53,6 +53,7 @@ export default function App() {
   const [dark, setDark] = useState<boolean>(initialDark);
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<Category | 'all'>('all');
+  const [showAllCats, setShowAllCats] = useState(false);
   const [price, setPrice] = useState<Pricing | 'all'>('all');
   const [sort, setSort] = useState<Sort>('default');
   const [onlyFav, setOnlyFav] = useState(false);
@@ -146,6 +147,7 @@ export default function App() {
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
   const chosen = tools.filter((x) => picked.includes(x.name));
 
+  const visibleCats = showAllCats ? cats : cats.slice(0, 6);
   const modalOpen = !!openTool || wizard || (compareOpen && chosen.length >= 2);
   useEffect(() => {
     if (!modalOpen) return;
@@ -203,9 +205,10 @@ export default function App() {
       </section>
 
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t.category}>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.category}>
           <button className={chip(cat === 'all')} onClick={() => setCat('all')}>{t.all}</button>
-          {cats.map((c) => <button key={c} className={chip(cat === c)} onClick={() => setCat(c)}>{t[c]}</button>)}
+          {visibleCats.map((c) => <button key={c} className={chip(cat === c)} onClick={() => setCat(c)}>{t[c]}</button>)}
+          <button className="rounded-full px-3 py-1.5 text-sm font-medium text-accent-700 hover:bg-white/40 dark:text-accent-300 dark:hover:bg-white/10" onClick={() => setShowAllCats((v) => !v)} aria-expanded={showAllCats}>{showAllCats ? t.lessCategories : `${t.moreCategories} (+${cats.length - 6})`}</button>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.pricing}>
           <button className={chip(price === 'all')} onClick={() => setPrice('all')}>{t.allPricing}</button>
