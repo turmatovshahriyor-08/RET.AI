@@ -48,6 +48,7 @@ const toReview = (r: Row, uid: string | null): Review => ({
 export function useReviews() {
   const [reviews, setReviews] = useState<Review[]>(loadLocal);
   const [remote, setRemote] = useState(false);
+  const [loading, setLoading] = useState(!!supabase);
 
   useEffect(() => {
     if (!supabase) return;
@@ -62,6 +63,9 @@ export function useReviews() {
         setReviews(data.map((r) => toReview(r as Row, uid)));
         setRemote(true);
       } catch { /* stay in local mode */ }
+      finally {
+        if (alive) setLoading(false);
+      }
     })();
     return () => { alive = false; };
   }, []);
@@ -76,36 +80,40 @@ export function useReviews() {
       return next;
     });
 
-  const save = useCallback(async (tool: string, rating: number, nameIn: string, textIn: string) => {
+  const save = useCallback(async (tool: string, rating: number, nameIn: string, textIn: string): Promise<boolean> => {
     const name = nameIn.trim().slice(0, 40);
     const text = textIn.trim().slice(0, 500);
     if (supabase && remote) {
       try {
         const uid = await currentUserId(true);
-        if (!uid) throw new Error('no session');
+        if (!uid) return false;
         const { data, error } = await supabase.from('reviews')
           .upsert({ tool, user_id: uid, rating, name, text }, { onConflict: 'tool,user_id' })
           .select('id, tool, user_id, rating, name, text, created_at').single();
-        if (error || !data) throw error;
+        if (error || !data) return false;
         setReviews((prev) => [toReview(data as Row, uid), ...prev.filter((r) => !(r.tool === tool && r.mine))]);
-        return;
-      } catch { /* fall back to this browser */ }
+        return true;
+      } catch { return false; }
     }
     saveLocal(tool, rating, name, text);
+    return true;
   }, [remote]);
 
-  const remove = useCallback(async (tool: string) => {
+  const remove = useCallback(async (tool: string): Promise<boolean> => {
     if (supabase && remote) {
       try {
         const uid = await currentUserId(false);
-        if (uid) await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', uid);
-      } catch { /* ignore */ }
+        if (!uid) return false;
+        const { error } = await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', uid);
+        if (error) return false;
+      } catch { return false; }
     }
     setReviews((prev) => {
       const next = prev.filter((r) => !(r.tool === tool && r.mine));
       persist(next);
       return next;
     });
+    return true;
   }, [remote]);
 
   const stats = useCallback((tool: string) => {
@@ -114,5 +122,5 @@ export function useReviews() {
     return { avg, count: list.length };
   }, [reviews]);
 
-  return { reviews, save, remove, stats, shared: remote };
+  return { reviews, save, remove, stats, shared: remote, loading };
 }
