@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Sun, Moon, ExternalLink, Check } from 'lucide-react';
+import { Search, Sun, Moon, ExternalLink, Check, X } from 'lucide-react';
 import { tools, ui, type Category, type Pricing, type Lang } from './data';
 import { useReviews } from './reviews';
 import { Stars, ReviewsDialog } from './Reviews';
+import { CompareDialog } from './Compare';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -12,6 +13,15 @@ const locales: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
 function initialLang(): Lang {
   const q = new URLSearchParams(window.location.search).get('lang');
   return langs.includes(q as Lang) ? (q as Lang) : 'en';
+}
+
+const MAX_COMPARE = 4;
+
+function initialPicked(): string[] {
+  const raw = new URLSearchParams(window.location.search).get('compare');
+  if (!raw) return [];
+  const names = raw.split(',').filter((n) => tools.some((x) => x.name === n));
+  return [...new Set(names)].slice(0, MAX_COMPARE);
 }
 
 function initialDark(): boolean {
@@ -28,7 +38,8 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [price, setPrice] = useState<Pricing | 'all'>('all');
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(initialPicked);
+  const [compareOpen, setCompareOpen] = useState(() => initialPicked().length >= 2);
   const [openTool, setOpenTool] = useState<string | null>(null);
   const { reviews, save, remove, stats } = useReviews();
   const t = ui[lang];
@@ -45,6 +56,12 @@ export default function App() {
     window.history.replaceState(null, '', url);
   }, [lang]);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (picked.length) url.searchParams.set('compare', picked.join(',')); else url.searchParams.delete('compare');
+    window.history.replaceState(null, '', url);
+  }, [picked]);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tools.filter((x) =>
@@ -54,7 +71,7 @@ export default function App() {
   }, [query, cat, price]);
 
   const toggle = (name: string) =>
-    setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < 3 ? [...p, name] : p));
+    setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
   const chosen = tools.filter((x) => picked.includes(x.name));
 
   const chip = (active: boolean) =>
@@ -149,23 +166,31 @@ export default function App() {
           onClose={() => setOpenTool(null)} />
       )}
 
+      {compareOpen && chosen.length >= 2 && (
+        <CompareDialog items={chosen} stats={stats} t={t} escEnabled={!openTool}
+          shareUrl={() => window.location.href}
+          onRemove={toggle}
+          onReviews={(n) => setOpenTool(n)}
+          onClose={() => setCompareOpen(false)} />
+      )}
+
       {picked.length > 0 && (
-        <aside className="glass fixed inset-x-3 bottom-3 mx-auto max-w-5xl rounded-3xl p-4">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-left text-sm">
-              <thead><tr>
-                <th className="pr-4 font-normal text-zinc-600 dark:text-zinc-400">{t.compare}</th>
-                {chosen.map((x) => <th key={x.name} className="pr-4 font-semibold">{x.name}</th>)}
-                <th className="text-right"><button onClick={() => setPicked([])} className="text-accent-600 dark:text-accent-400">{t.clear}</button></th>
-              </tr></thead>
-              <tbody>
-                <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.category}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{t[x.category]}</td>)}<td /></tr>
-                <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.rating}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{stats(x.name).count ? `${stats(x.name).avg.toFixed(1)} ★` : '–'}</td>)}<td /></tr>
-                <tr><td className="pr-4 pt-1 text-zinc-600 dark:text-zinc-400">{t.pricing}</td>{chosen.map((x) => <td key={x.name} className="pt-1 pr-4">{t[x.pricing]}</td>)}<td /></tr>
-              </tbody>
-            </table>
-            {picked.length < 2 && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t.pick}</p>}
-          </div>
+        <aside className="glass fixed inset-x-3 bottom-3 mx-auto flex max-w-5xl flex-wrap items-center gap-2 rounded-3xl p-3">
+          <ul className="flex flex-1 flex-wrap gap-2">
+            {chosen.map((x) => (
+              <li key={x.name} className="glass inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm">
+                {x.name}
+                <button onClick={() => toggle(x.name)} aria-label={`${t.removeFromCompare}: ${x.name}`} className="glass-press rounded-full p-1"><X size={14} /></button>
+              </li>
+            ))}
+            {picked.length < 2 && <li className="self-center text-xs text-zinc-600 dark:text-zinc-400">{t.pick}</li>}
+          </ul>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">{picked.length}/{MAX_COMPARE} {t.selected}</span>
+          <button onClick={() => setPicked([])} className="glass glass-press rounded-full px-3.5 py-1.5 text-sm">{t.clear}</button>
+          <button onClick={() => setCompareOpen(true)} disabled={picked.length < 2}
+            className="glass-active glass-press rounded-full px-4 py-1.5 text-sm text-white disabled:opacity-50">
+            {t.compareNow} ({picked.length})
+          </button>
         </aside>
       )}
     </div>

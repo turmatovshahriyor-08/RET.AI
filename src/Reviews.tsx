@@ -66,7 +66,7 @@ export function ReviewsDialog({ tool, reviews, t, locale, onSave, onRemove, onCl
   const field = 'glass w-full rounded-2xl px-4 py-2.5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={`${t.reviews}: ${tool}`}
         className="glass glass-strong max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl p-5">
