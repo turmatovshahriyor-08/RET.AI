@@ -44,16 +44,19 @@ interface Props {
   t: Record<string, string>;
   locale: string;
   shared: boolean;
-  onSave: (rating: number, name: string, text: string) => void;
-  onRemove: () => void;
+  loading: boolean;
+  onSave: (rating: number, name: string, text: string) => Promise<boolean>;
+  onRemove: () => Promise<boolean>;
   onClose: () => void;
 }
 
-export function ReviewsDialog({ tool, reviews, t, locale, shared, onSave, onRemove, onClose }: Props) {
+export function ReviewsDialog({ tool, reviews, t, locale, shared, loading, onSave, onRemove, onClose }: Props) {
   const mine = reviews.find((r) => r.mine);
   const [rating, setRating] = useState(mine?.rating ?? 0);
   const [name, setName] = useState(mine?.name ?? '');
   const [text, setText] = useState(mine?.text ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
@@ -84,17 +87,17 @@ export function ReviewsDialog({ tool, reviews, t, locale, shared, onSave, onRemo
           </button>
         </div>
 
-        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); if (rating) onSave(rating, name, text); }}>
+        <form className="mt-5 space-y-3" onSubmit={async (e) => { e.preventDefault(); if (!rating || loading || saving) return; setSaving(true); const ok = await onSave(rating, name, text); setSaving(false); setError(ok ? "" : t.saveFailed); }}>
           <p className="text-sm font-medium">{t.yourRating}</p>
           <StarInput value={rating} onChange={setRating} label={t.yourRating} />
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t.name} className={field} aria-label={t.name} />
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} placeholder={t.comment} className={field} aria-label={t.comment} />
           <div className="flex items-center gap-2">
-            <button type="submit" disabled={!rating} className="glass-active glass-press rounded-full px-5 py-2 text-sm text-white disabled:opacity-50">
+            <button type="submit" disabled={!rating} className="glass-active glass-press rounded-full px-5 py-2 text-sm text-white disabled:opacity-50" disabled={!rating || loading || saving}>
               {mine ? t.update : t.submit}
             </button>
-            {mine && <button type="button" onClick={() => { onRemove(); setRating(0); setName(''); setText(''); }} className="glass glass-press rounded-full px-4 py-2 text-sm">{t.remove}</button>}
-            {!rating && <span className="text-xs text-zinc-600 dark:text-zinc-400">{t.pickStars}</span>}
+            {mine && <button type="button" onClick={async () => { setSaving(true); const ok = await onRemove(); setSaving(false); if (!ok) { setError(t.deleteFailed); return; } setError(""); setRating(0); setName(""); setText(""); }} className="glass glass-press rounded-full px-4 py-2 text-sm">{t.remove}</button>}
+            {loading && <span className="text-xs text-zinc-600 dark:text-zinc-400">{t.loadingReviews}</span>}{!rating && <span className="text-xs text-zinc-600 dark:text-zinc-400">{t.pickStars}</span>}{error && <span role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</span>}
           </div>
         </form>
 
