@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Search, Sun, Moon, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
+import { Search, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
 import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './reviews';
 import { useRate } from './rate';
@@ -173,18 +173,7 @@ export default function App() {
       <header className="glass flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-3xl py-2 pl-5 pr-2 sm:rounded-full">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <AuthControls t={t} />
-          <div className="glass flex overflow-hidden rounded-full" role="group" aria-label="Language">
-            {langs.map((l) => (
-              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                className={`px-3 py-1.5 text-sm ${lang === l ? 'glass-active text-white' : 'text-zinc-700 dark:text-zinc-200'}`}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <button onClick={toggleTheme} aria-label={t.theme} className="glass glass-press rounded-full p-2.5">
-            <span key={dark ? 'sun' : 'moon'} className="theme-icon block">{dark ? <Sun size={18} /> : <Moon size={18} />}</span>
-          </button>
+          <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={() => setDark((value) => !value)} onFavorites={() => setOnlyFav((value) => !value)} />
         </div>
       </header>
 
