@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { supabase, currentUserId } from './supabase';
 
 export interface Review {
   id: string;
@@ -10,6 +11,8 @@ export interface Review {
   mine: boolean;
 }
 
+interface Row { id: string; tool: string; user_id: string; rating: number; name: string; text: string; created_at: string }
+
 const KEY = 'retint-reviews-v1';
 
 function valid(r: unknown): r is Review {
@@ -19,7 +22,7 @@ function valid(r: unknown): r is Review {
     typeof x.name === 'string' && typeof x.text === 'string' && typeof x.date === 'string';
 }
 
-function load(): Review[] {
+function loadLocal(): Review[] {
   try {
     const raw = localStorage.getItem(KEY);
     const d = raw ? JSON.parse(raw) : [];
@@ -29,40 +32,81 @@ function load(): Review[] {
   }
 }
 
+// Only the person's own reviews are kept locally
 function persist(list: Review[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(list.filter((r) => r.mine))); } catch { /* storage unavailable */ }
 }
 
-export function useReviews() {
-  const [reviews, setReviews] = useState<Review[]>(load);
+const toReview = (r: Row, uid: string | null): Review => ({
+  id: r.id, tool: r.tool, rating: r.rating, name: r.name, text: r.text, date: r.created_at, mine: !!uid && r.user_id === uid,
+});
 
-  // One review per tool per browser: saving again replaces it
-  const save = useCallback((tool: string, rating: number, name: string, text: string) => {
+/**
+ * Shared reviews come from Supabase when it is configured and reachable.
+ * Otherwise reviews live only in this browser.
+ */
+export function useReviews() {
+  const [reviews, setReviews] = useState<Review[]>(loadLocal);
+  const [remote, setRemote] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    (async () => {
+      try {
+        const uid = await currentUserId(false);
+        const { data, error } = await supabase.from('reviews')
+          .select('id, tool, user_id, rating, name, text, created_at')
+          .order('created_at', { ascending: false }).limit(1000);
+        if (error || !data || !alive) return;
+        setReviews(data.map((r) => toReview(r as Row, uid)));
+        setRemote(true);
+      } catch { /* stay in local mode */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const saveLocal = (tool: string, rating: number, name: string, text: string) =>
     setReviews((prev) => {
       const next: Review[] = [
-        {
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          tool,
-          rating,
-          name: name.trim().slice(0, 40),
-          text: text.trim().slice(0, 500),
-          date: new Date().toISOString(),
-          mine: true,
-        },
+        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tool, rating, name, text, date: new Date().toISOString(), mine: true },
         ...prev.filter((r) => !(r.tool === tool && r.mine)),
       ];
       persist(next);
       return next;
     });
-  }, []);
 
-  const remove = useCallback((tool: string) => {
+  const save = useCallback(async (tool: string, rating: number, nameIn: string, textIn: string) => {
+    const name = nameIn.trim().slice(0, 40);
+    const text = textIn.trim().slice(0, 500);
+    if (supabase && remote) {
+      try {
+        const uid = await currentUserId(true);
+        if (!uid) throw new Error('no session');
+        const { data, error } = await supabase.from('reviews')
+          .upsert({ tool, user_id: uid, rating, name, text }, { onConflict: 'tool,user_id' })
+          .select('id, tool, user_id, rating, name, text, created_at').single();
+        if (error || !data) throw error;
+        setReviews((prev) => [toReview(data as Row, uid), ...prev.filter((r) => !(r.tool === tool && r.mine))]);
+        return;
+      } catch { /* fall back to this browser */ }
+    }
+    saveLocal(tool, rating, name, text);
+  }, [remote]);
+
+  const remove = useCallback(async (tool: string) => {
+    if (supabase && remote) {
+      try {
+        const uid = await currentUserId(false);
+        if (uid) await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', uid);
+      } catch { /* ignore */ }
+    }
     setReviews((prev) => {
       const next = prev.filter((r) => !(r.tool === tool && r.mine));
       persist(next);
       return next;
     });
-  }, []);
+  }, [remote]);
 
   const stats = useCallback((tool: string) => {
     const list = reviews.filter((r) => r.tool === tool);
@@ -70,5 +114,5 @@ export function useReviews() {
     return { avg, count: list.length };
   }, [reviews]);
 
-  return { reviews, save, remove, stats };
+  return { reviews, save, remove, stats, shared: remote };
 }

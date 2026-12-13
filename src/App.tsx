@@ -1,27 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Sun, Moon, ExternalLink, Check, X } from 'lucide-react';
-import { tools, ui, type Category, type Pricing, type Lang } from './data';
+import { Search, Sun, Moon, ExternalLink, Check, X, Heart, Sparkles } from 'lucide-react';
+import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './reviews';
+import { useRate } from './rate';
+import { useFavorites } from './favorites';
 import { Stars, ReviewsDialog } from './Reviews';
 import { CompareDialog } from './Compare';
+import { Wizard } from './Wizard';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
+const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
 const langs: Lang[] = ['en', 'ru', 'uz'];
 const locales: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
+const MAX_COMPARE = 4;
+type Sort = 'default' | 'rating' | 'name' | 'price';
+const sorts: Sort[] = ['default', 'rating', 'name', 'price'];
+const sortKey: Record<Sort, string> = { default: 'sortDefault', rating: 'sortRating', name: 'sortName', price: 'sortPrice' };
 
 function initialLang(): Lang {
   const q = new URLSearchParams(window.location.search).get('lang');
   return langs.includes(q as Lang) ? (q as Lang) : 'en';
 }
 
-const MAX_COMPARE = 4;
-
 function initialPicked(): string[] {
   const raw = new URLSearchParams(window.location.search).get('compare');
   if (!raw) return [];
   const names = raw.split(',').filter((n) => tools.some((x) => x.name === n));
   return [...new Set(names)].slice(0, MAX_COMPARE);
+}
+
+function toolFromPath(): string | null {
+  const m = window.location.pathname.match(/\/tool\/([^/]+)\/?$/);
+  return (m && tools.find((x) => slugify(x.name) === m[1])?.name) || null;
 }
 
 function initialDark(): boolean {
@@ -38,10 +49,16 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [price, setPrice] = useState<Pricing | 'all'>('all');
+  const [sort, setSort] = useState<Sort>('default');
+  const [onlyFav, setOnlyFav] = useState(false);
+  const [flags, setFlags] = useState<Record<'uz' | 'noVpn' | 'localPay', boolean>>({ uz: false, noVpn: false, localPay: false });
   const [picked, setPicked] = useState<string[]>(initialPicked);
   const [compareOpen, setCompareOpen] = useState(() => initialPicked().length >= 2);
-  const [openTool, setOpenTool] = useState<string | null>(null);
-  const { reviews, save, remove, stats } = useReviews();
+  const [openTool, setOpenTool] = useState<string | null>(toolFromPath);
+  const [wizard, setWizard] = useState(false);
+  const { reviews, save, remove, stats, shared } = useReviews();
+  const { favs, toggle: toggleFav } = useFavorites();
+  const rate = useRate();
   const t = ui[lang];
 
   useEffect(() => {
@@ -62,22 +79,46 @@ export default function App() {
     window.history.replaceState(null, '', url);
   }, [picked]);
 
+  const closeTool = () => {
+    setOpenTool(null);
+    if (/\/tool\//.test(window.location.pathname)) {
+      window.history.replaceState(null, '', import.meta.env.BASE_URL + window.location.search);
+    }
+  };
+
+  const available = useMemo(() => ({
+    uz: tools.some((x) => x.uz), noVpn: tools.some((x) => x.noVpn), localPay: tools.some((x) => x.localPay),
+  }), []);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tools.filter((x) =>
+    const list = tools.filter((x) =>
       (cat === 'all' || x.category === cat) &&
       (price === 'all' || x.pricing === price) &&
+      (!onlyFav || favs.includes(x.name)) &&
+      (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q)));
-  }, [query, cat, price]);
+    if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg || a.name.localeCompare(b.name));
+    if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'price') list.sort((a, b) => priceRank[a.pricing] - priceRank[b.pricing] || a.name.localeCompare(b.name));
+    return list;
+  }, [query, cat, price, sort, onlyFav, favs, flags, stats]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
   const chosen = tools.filter((x) => picked.includes(x.name));
 
+  const priceText = (x: Tool) => {
+    if (!x.priceUSD) return '';
+    const usd = `${t.from} $${x.priceUSD}${t.perMonth}`;
+    if (!rate) return usd;
+    const uzs = (Math.round((x.priceUSD * rate) / 1000) * 1000).toLocaleString(locales[lang]);
+    return `${usd} ≈ ${uzs} ${t.cur}`;
+  };
+
   const chip = (active: boolean) =>
-    `glass-press rounded-full px-4 py-1.5 text-sm ${active
-      ? 'glass-active text-white'
-      : 'glass text-zinc-800 dark:text-zinc-100'}`;
+    `glass-press rounded-full px-4 py-1.5 text-sm ${active ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`;
+  const issueUrl = `https://github.com/turmatovshahriyor-08/RET.AI/issues/new?title=${encodeURIComponent('Tool suggestion: ')}&body=${encodeURIComponent('Name:\nWebsite:\nCategory:\nPricing (free / freemium / paid):\nWhy it should be listed:\n')}`;
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6">
@@ -92,8 +133,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button onClick={() => setDark(!dark)} aria-label={t.theme}
-            className="glass glass-press rounded-full p-2.5">
+          <button onClick={() => setDark(!dark)} aria-label={t.theme} className="glass glass-press rounded-full p-2.5">
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
@@ -102,12 +142,17 @@ export default function App() {
       <section className="py-12 sm:py-16">
         <h1 className="max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <label className="relative mt-8 block max-w-xl">
-          <span className="sr-only">{t.search}</span>
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}
-            className="glass w-full rounded-full py-3.5 pl-11 pr-5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400" />
-        </label>
+        <div className="mt-8 flex max-w-xl flex-wrap gap-3">
+          <label className="relative block min-w-[14rem] flex-1">
+            <span className="sr-only">{t.search}</span>
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search}
+              className="glass w-full rounded-full py-3.5 pl-11 pr-5 placeholder:text-zinc-500 dark:placeholder:text-zinc-400" />
+          </label>
+          <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm text-white">
+            <Sparkles size={16} />{t.findMine}
+          </button>
+        </div>
       </section>
 
       <div className="space-y-3">
@@ -119,6 +164,20 @@ export default function App() {
           <button className={chip(price === 'all')} onClick={() => setPrice('all')}>{t.allPricing}</button>
           {prices.map((p) => <button key={p} className={chip(price === p)} onClick={() => setPrice(p)}>{t[p]}</button>)}
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className={chip(onlyFav)} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
+            <span className="inline-flex items-center gap-1"><Heart size={14} />{t.favorites} ({favs.length})</span>
+          </button>
+          {(['uz', 'noVpn', 'localPay'] as const).filter((k) => available[k]).map((k) => (
+            <button key={k} className={chip(flags[k])} aria-pressed={flags[k]} onClick={() => setFlags({ ...flags, [k]: !flags[k] })}>{t[k]}</button>
+          ))}
+          <label className="ml-auto flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+            {t.sort}
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="glass rounded-full px-3 py-1.5 text-zinc-900 dark:text-zinc-100">
+              {sorts.map((s) => <option key={s} value={s}>{t[sortKey[s]]}</option>)}
+            </select>
+          </label>
+        </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown.length} {t.count}</p>
       </div>
 
@@ -128,20 +187,25 @@ export default function App() {
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((x) => {
             const on = picked.includes(x.name);
+            const s = stats(x.name);
+            const fav = favs.includes(x.name);
             return (
               <li key={x.name} className={`glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-lg font-semibold">{x.name}</h2>
-                  <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
+                  <div className="flex items-center gap-1">
+                    <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
+                    <button onClick={() => toggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
+                      <Heart size={18} className={fav ? 'fill-pink-500 text-pink-500' : 'text-zinc-500'} />
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}</p>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
                 <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{x.desc}</p>
-                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`}
-                  className="glass-press mt-3 flex items-center gap-2 self-start text-sm">
-                  <Stars value={stats(x.name).avg} />
-                  <span className="text-zinc-700 dark:text-zinc-300">
-                    {stats(x.name).count ? `${stats(x.name).avg.toFixed(1)} (${stats(x.name).count})` : t.rate}
-                  </span>
+                {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}</p>}
+                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`} className="glass-press mt-3 flex items-center gap-2 self-start text-sm">
+                  <Stars value={s.avg} />
+                  <span className="text-zinc-700 dark:text-zinc-300">{s.count ? `${s.avg.toFixed(1)} (${s.count})` : t.rate}</span>
                 </button>
                 <div className="mt-4 flex items-center justify-between">
                   <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
@@ -158,20 +222,29 @@ export default function App() {
         </ul>
       )}
 
+      <footer className="mt-12 space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+        <p>{t.priceNote}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <a href={issueUrl} target="_blank" rel="noopener noreferrer" className="underline">{t.suggest}</a>
+          <a href="https://github.com/turmatovshahriyor-08/RET.AI" target="_blank" rel="noopener noreferrer" className="underline">{t.github}</a>
+          {shared && <span>{t.reviews}: ✓</span>}
+        </p>
+      </footer>
+
+      {wizard && <Wizard tools={tools} stats={stats} t={t} picked={picked} onToggle={toggle} onClose={() => setWizard(false)} />}
+
       {openTool && (
         <ReviewsDialog tool={openTool} t={t} locale={locales[lang]}
           reviews={reviews.filter((r) => r.tool === openTool)}
           onSave={(rating, name, text) => save(openTool, rating, name, text)}
           onRemove={() => remove(openTool)}
-          onClose={() => setOpenTool(null)} />
+          onClose={closeTool} />
       )}
 
       {compareOpen && chosen.length >= 2 && (
         <CompareDialog items={chosen} stats={stats} t={t} escEnabled={!openTool}
-          shareUrl={() => window.location.href}
-          onRemove={toggle}
-          onReviews={(n) => setOpenTool(n)}
-          onClose={() => setCompareOpen(false)} />
+          shareUrl={() => window.location.href} priceText={priceText}
+          onRemove={toggle} onReviews={(n) => setOpenTool(n)} onClose={() => setCompareOpen(false)} />
       )}
 
       {picked.length > 0 && (

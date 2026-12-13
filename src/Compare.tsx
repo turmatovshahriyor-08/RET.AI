@@ -11,12 +11,13 @@ interface Props {
   t: Record<string, string>;
   escEnabled: boolean;
   shareUrl: () => string;
+  priceText: (x: Tool) => string;
   onRemove: (name: string) => void;
   onReviews: (name: string) => void;
   onClose: () => void;
 }
 
-export function CompareDialog({ items, stats, t, escEnabled, shareUrl, onRemove, onReviews, onClose }: Props) {
+export function CompareDialog({ items, stats, t, escEnabled, shareUrl, priceText, onRemove, onReviews, onClose }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -57,6 +58,8 @@ export function CompareDialog({ items, stats, t, escEnabled, shareUrl, onRemove,
             <button onClick={copy} className="glass glass-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm">
               {copied ? <Check size={14} /> : <Link2 size={14} />}{copied ? t.copied : t.copyLink}
             </button>
+            <a href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl())}&text=${encodeURIComponent(items.map((x) => x.name).join(' vs '))}`}
+              target="_blank" rel="noopener noreferrer" className="glass glass-press rounded-full px-3.5 py-1.5 text-sm">{t.shareTg}</a>
             <button onClick={onClose} aria-label={t.close} className="glass glass-press rounded-full p-2"><X size={18} /></button>
           </div>
         </div>
@@ -86,6 +89,7 @@ export function CompareDialog({ items, stats, t, escEnabled, shareUrl, onRemove,
               <tr className={row}><th scope="row" className={th}>{t.whatItDoes}</th>{items.map((x) => <td key={x.name} className={td}>{x.desc}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.category}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.category]}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.pricing}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.pricing]}</td>)}</tr>
+              <tr className={row}><th scope="row" className={th}>{t.startPrice}</th>{items.map((x) => <td key={x.name} className={td}>{x.priceUSD ? priceText(x) : t.none}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.rating}</th>
                 {items.map((x) => {
                   const s = stats(x.name);
