@@ -8,6 +8,7 @@ import { Stars, ReviewsDialog } from './Reviews';
 import { CompareDialog } from './Compare';
 import { Wizard } from './Wizard';
 import { getToolDescription } from './descriptions';
+import { AuthControls } from './AuthControls';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -133,6 +134,7 @@ export default function App() {
       <header className="glass flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
         <div className="flex items-center gap-2">
+          <AuthControls t={t} />
           <div className="glass flex overflow-hidden rounded-full" role="group" aria-label="Language">
             {langs.map((l) => (
               <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
