@@ -43,12 +43,13 @@ interface Props {
   reviews: Review[];
   t: Record<string, string>;
   locale: string;
+  shared: boolean;
   onSave: (rating: number, name: string, text: string) => void;
   onRemove: () => void;
   onClose: () => void;
 }
 
-export function ReviewsDialog({ tool, reviews, t, locale, onSave, onRemove, onClose }: Props) {
+export function ReviewsDialog({ tool, reviews, t, locale, shared, onSave, onRemove, onClose }: Props) {
   const mine = reviews.find((r) => r.mine);
   const [rating, setRating] = useState(mine?.rating ?? 0);
   const [name, setName] = useState(mine?.name ?? '');
@@ -114,7 +115,7 @@ export function ReviewsDialog({ tool, reviews, t, locale, onSave, onRemove, onCl
             ))}
           </ul>
         )}
-        <p className="mt-4 text-xs text-zinc-600 dark:text-zinc-400">{t.localNote}</p>
+        <p className="mt-4 text-xs text-zinc-600 dark:text-zinc-400">{shared ? t.sharedNote : t.localNote}</p>
       </div>
     </div>
   );
