@@ -7,6 +7,7 @@ import { useFavorites } from './favorites';
 import { Stars, ReviewsDialog } from './Reviews';
 import { CompareDialog } from './Compare';
 import { Wizard } from './Wizard';
+import { getToolDescription } from './descriptions';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -60,6 +61,7 @@ export default function App() {
   const { favs, toggle: toggleFav } = useFavorites();
   const rate = useRate();
   const t = ui[lang];
+  const describe = (tool: Tool) => getToolDescription(tool, lang);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -207,7 +209,7 @@ export default function App() {
                   </div>
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
-                <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{x.desc}</p>
+                <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
                 {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}</p>}
                 <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`} className="glass-press mt-3 flex items-center gap-2 self-start text-sm">
                   <Stars value={s.avg} />
@@ -237,7 +239,7 @@ export default function App() {
         </p>
       </footer>
 
-      {wizard && <Wizard tools={tools} stats={stats} t={t} picked={picked} onToggle={toggle} onClose={() => setWizard(false)} />}
+      {wizard && <Wizard tools={tools} stats={stats} t={t} description={describe} picked={picked} onToggle={toggle} onClose={() => setWizard(false)} />}
 
       {openTool && (
         <ReviewsDialog key={openTool} tool={openTool} t={t} locale={locales[lang]} shared={shared} loading={reviewsLoading}
@@ -248,7 +250,7 @@ export default function App() {
       )}
 
       {compareOpen && chosen.length >= 2 && (
-        <CompareDialog items={chosen} stats={stats} t={t} escEnabled={!openTool}
+        <CompareDialog items={chosen} stats={stats} t={t} description={describe} escEnabled={!openTool}
           shareUrl={() => window.location.href} priceText={priceText}
           onRemove={toggle} onReviews={(n) => setOpenTool(n)} onClose={() => setCompareOpen(false)} />
       )}
