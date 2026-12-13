@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, currentUserId } from './supabase';
 
 export interface Review {
@@ -11,9 +11,12 @@ export interface Review {
   mine: boolean;
 }
 
+/** A review as kept in state: ownership is worked out from the current user, so it follows sign-in/sign-out. */
+interface Stored { id: string; tool: string; rating: number; name: string; text: string; date: string; userId?: string; local?: boolean }
 interface Row { id: string; tool: string; user_id: string; rating: number; name: string; text: string; created_at: string }
 
 const KEY = 'retint-reviews-v1';
+const COLUMNS = 'id, tool, user_id, rating, name, text, created_at';
 
 function valid(r: unknown): r is Review {
   const x = r as Review;
@@ -22,45 +25,54 @@ function valid(r: unknown): r is Review {
     typeof x.name === 'string' && typeof x.text === 'string' && typeof x.date === 'string';
 }
 
-function loadLocal(): Review[] {
+function loadLocal(): Stored[] {
   try {
     const raw = localStorage.getItem(KEY);
     const d = raw ? JSON.parse(raw) : [];
-    return Array.isArray(d) ? d.filter(valid) : [];
+    if (!Array.isArray(d)) return [];
+    return d.filter(valid).map((r) => ({ id: r.id, tool: r.tool, rating: r.rating, name: r.name, text: r.text, date: r.date, local: true }));
   } catch {
     return [];
   }
 }
 
-// Only the person's own reviews are kept locally
-function persist(list: Review[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(list.filter((r) => r.mine))); } catch { /* storage unavailable */ }
+// Only reviews written in this browser are kept locally (stored with mine: true for compatibility)
+function persist(list: Stored[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list.filter((r) => r.local).map((r) => ({ ...r, mine: true }))));
+  } catch { /* storage unavailable */ }
 }
 
-const toReview = (r: Row, uid: string | null): Review => ({
-  id: r.id, tool: r.tool, rating: r.rating, name: r.name, text: r.text, date: r.created_at, mine: !!uid && r.user_id === uid,
-});
+const fromRow = (r: Row): Stored => ({ id: r.id, tool: r.tool, rating: r.rating, name: r.name, text: r.text, date: r.created_at, userId: r.user_id });
 
 /**
  * Shared reviews come from Supabase when it is configured and reachable.
  * Otherwise reviews live only in this browser.
  */
 export function useReviews() {
-  const [reviews, setReviews] = useState<Review[]>(loadLocal);
+  const [stored, setStored] = useState<Stored[]>(loadLocal);
+  const [uid, setUid] = useState<string | null>(null);
   const [remote, setRemote] = useState(false);
   const [loading, setLoading] = useState(!!supabase);
+
+  // Follow the signed-in user so "your review" is right after sign-in and sign-out
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => { if (alive) setUid(data.session?.user.id ?? null); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUid(session?.user.id ?? null));
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
     (async () => {
       try {
-        const uid = await currentUserId(false);
-        const { data, error } = await supabase.from('reviews')
-          .select('id, tool, user_id, rating, name, text, created_at')
+        const { data, error } = await supabase.from('reviews').select(COLUMNS)
           .order('created_at', { ascending: false }).limit(1000);
         if (error || !data || !alive) return;
-        setReviews(data.map((r) => toReview(r as Row, uid)));
+        setStored(data.map((r) => fromRow(r as Row)));
         setRemote(true);
       } catch { /* stay in local mode */ }
       finally {
@@ -70,46 +82,52 @@ export function useReviews() {
     return () => { alive = false; };
   }, []);
 
-  const saveLocal = (tool: string, rating: number, name: string, text: string) =>
-    setReviews((prev) => {
-      const next: Review[] = [
-        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tool, rating, name, text, date: new Date().toISOString(), mine: true },
-        ...prev.filter((r) => !(r.tool === tool && r.mine)),
-      ];
-      persist(next);
-      return next;
-    });
+  const reviews = useMemo<Review[]>(() => stored.map((r) => ({
+    id: r.id, tool: r.tool, rating: r.rating, name: r.name, text: r.text, date: r.date,
+    mine: !!r.local || (!!uid && r.userId === uid),
+  })), [stored, uid]);
+
+  const isMine = (r: Stored, tool: string, owner: string | null) => r.tool === tool && (!!r.local || (!!owner && r.userId === owner));
 
   const save = useCallback(async (tool: string, rating: number, nameIn: string, textIn: string): Promise<boolean> => {
     const name = nameIn.trim().slice(0, 40);
     const text = textIn.trim().slice(0, 500);
     if (supabase && remote) {
       try {
-        const uid = await currentUserId(true);
-        if (!uid) return false;
+        const owner = await currentUserId(true);
+        if (!owner) return false;
         const { data, error } = await supabase.from('reviews')
-          .upsert({ tool, user_id: uid, rating, name, text }, { onConflict: 'tool,user_id' })
-          .select('id, tool, user_id, rating, name, text, created_at').single();
+          .upsert({ tool, user_id: owner, rating, name, text }, { onConflict: 'tool,user_id' })
+          .select(COLUMNS).single();
         if (error || !data) return false;
-        setReviews((prev) => [toReview(data as Row, uid), ...prev.filter((r) => !(r.tool === tool && r.mine))]);
+        setUid(owner);
+        setStored((prev) => [fromRow(data as Row), ...prev.filter((r) => !isMine(r, tool, owner))]);
         return true;
       } catch { return false; }
     }
-    saveLocal(tool, rating, name, text);
+    setStored((prev) => {
+      const next: Stored[] = [
+        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tool, rating, name, text, date: new Date().toISOString(), local: true },
+        ...prev.filter((r) => !isMine(r, tool, null)),
+      ];
+      persist(next);
+      return next;
+    });
     return true;
   }, [remote]);
 
   const remove = useCallback(async (tool: string): Promise<boolean> => {
+    let owner: string | null = null;
     if (supabase && remote) {
       try {
-        const uid = await currentUserId(false);
-        if (!uid) return false;
-        const { error } = await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', uid);
+        owner = await currentUserId(false);
+        if (!owner) return false;
+        const { error } = await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', owner);
         if (error) return false;
       } catch { return false; }
     }
-    setReviews((prev) => {
-      const next = prev.filter((r) => !(r.tool === tool && r.mine));
+    setStored((prev) => {
+      const next = prev.filter((r) => !isMine(r, tool, owner));
       persist(next);
       return next;
     });
@@ -117,10 +135,10 @@ export function useReviews() {
   }, [remote]);
 
   const stats = useCallback((tool: string) => {
-    const list = reviews.filter((r) => r.tool === tool);
+    const list = stored.filter((r) => r.tool === tool);
     const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
     return { avg, count: list.length };
-  }, [reviews]);
+  }, [stored]);
 
   return { reviews, save, remove, stats, shared: remote, loading };
 }
