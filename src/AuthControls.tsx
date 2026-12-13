@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound, Languages, Heart, X } from 'lucide-react';
+import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound, Languages, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
@@ -42,10 +42,9 @@ interface Props {
   onLangChange: (lang: 'en' | 'ru' | 'uz') => void;
   dark: boolean;
   onToggleTheme: () => void;
-  onFavorites: () => void;
 }
 
-export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme, onFavorites }: Props) {
+export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Props) {
   const [user, setUser] = useState<Profile | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -137,12 +136,22 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme, onFav
               ))}
             </div>
           </div>
-          <button type="button" role="menuitem" onClick={onToggleTheme} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-zinc-800 hover:bg-black/5 dark:text-zinc-100 dark:hover:bg-white/10">
-            {dark ? <Sun size={17} /> : <Moon size={17} />}<span className="flex-1 text-left">{t.appearance}</span><span className="text-xs text-zinc-500">{dark ? t.lightMode : t.darkMode}</span>
-          </button>
-          <button type="button" role="menuitem" onClick={() => { onFavorites(); setMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-zinc-800 hover:bg-black/5 dark:text-zinc-100 dark:hover:bg-white/10">
-            <Heart size={17} /><span className="flex-1 text-left">{t.favorites}</span>
-          </button>
+          <div className="px-2 py-2">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              {dark ? <Moon size={14} /> : <Sun size={14} />}{t.appearance}
+            </p>
+            <div className="relative grid grid-cols-2 gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5" role="group" aria-label={t.appearance}>
+              <span aria-hidden="true" className={`absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-xl glass-active shadow-sm transition-transform duration-300 ease-out ${dark ? 'translate-x-[calc(100%+0.25rem)]' : 'translate-x-0'}`} />
+              <button type="button" onClick={() => { if (dark) onToggleTheme(); }} aria-pressed={!dark}
+                className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition-colors duration-200 ${!dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
+                <Sun size={14} />{t.lightMode}
+              </button>
+              <button type="button" onClick={() => { if (!dark) onToggleTheme(); }} aria-pressed={dark}
+                className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition-colors duration-200 ${dark ? 'text-white' : 'text-zinc-700 hover:bg-white/50 dark:text-zinc-200 dark:hover:bg-white/10'}`}>
+                <Moon size={14} />{t.darkMode}
+              </button>
+            </div>
+          </div>
           <div className="my-2 border-t border-black/10 dark:border-white/10" />
           {user ? (
             <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-red-600 hover:bg-red-500/10 disabled:opacity-50">
