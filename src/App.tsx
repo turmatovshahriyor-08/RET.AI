@@ -144,7 +144,7 @@ export default function App() {
       <header className="glass flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-3xl py-2 pl-5 pr-2 sm:rounded-full">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={() => setDark((value) => !value)} onFavorites={() => setOnlyFav((value) => !value)} />
+          <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={() => setDark((value) => !value)} />
         </div>
       </header>
 
