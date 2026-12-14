@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine } from 'lucide-react';
-import { tools, ui, slugify, type Category, type Pricing, type Lang, type Tool } from './data';
+import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine, Trophy } from 'lucide-react';
+import { tools, ui, slugify, fmtUsd, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './useReviews';
 import { useRate } from './rate';
 import { useFavorites } from './favorites';
@@ -56,6 +56,7 @@ export default function App() {
   const [price, setPrice] = useState<Pricing | 'all'>('all');
   const [sort, setSort] = useState<Sort>('default');
   const [onlyFav, setOnlyFav] = useState(false);
+  const [onlyTop, setOnlyTop] = useState(false);
   const [flags, setFlags] = useState<Record<'uz' | 'noVpn' | 'localPay', boolean>>({ uz: false, noVpn: false, localPay: false });
   const [picked, setPicked] = useState<string[]>(initialPicked);
   const [compareOpen, setCompareOpen] = useState(() => initialPicked().length >= 2);
@@ -105,8 +106,10 @@ export default function App() {
       (cat === 'all' || x.category === cat) &&
       (price === 'all' || x.pricing === price) &&
       (!onlyFav || favs.includes(x.name)) &&
+      (!onlyTop || x.topRank !== undefined) &&
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!q || x.name.toLowerCase().includes(q) || getToolDescription(x, lang).toLowerCase().includes(q) || t[x.category].toLowerCase().includes(q)));
+    if (onlyTop && sort === 'default') list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
     if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'price') list.sort((a, b) => {
@@ -117,7 +120,7 @@ export default function App() {
       return aPrice - bPrice || a.name.localeCompare(b.name);
     });
     return list;
-  }, [query, cat, price, sort, onlyFav, favs, flags, stats, lang, t]);
+  }, [query, cat, price, sort, onlyFav, onlyTop, favs, flags, stats, lang, t]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
@@ -134,7 +137,7 @@ export default function App() {
 
   const priceText = (x: Tool) => {
     if (!x.priceUSD) return '';
-    const usd = `${t.from} $${x.priceUSD}${t.perMonth}`;
+    const usd = `${t.from} $${fmtUsd(x.priceUSD)}${t.perMonth}`;
     if (!rate) return usd;
     const uzs = (Math.round((x.priceUSD * rate) / 1000) * 1000).toLocaleString(locales[lang]);
     return `${usd} ≈ ${uzs} ${t.cur}`;
@@ -169,8 +172,8 @@ export default function App() {
       <section className="py-9 sm:py-12 lg:py-16">
         <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <div className="mt-6 flex w-full max-w-xl flex-col gap-3 sm:mt-8 sm:flex-row">
-          <div className="relative block min-w-0 flex-1">
+        <div className="mt-6 flex w-full max-w-2xl flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
+          <div className="relative block min-w-0 flex-1 sm:min-w-[14rem]">
             <label htmlFor="tool-search" className="sr-only">{t.search}</label>
             {/* z-10 keeps the icon above the blurred glass; otherwise the blur smears it away */}
             <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-zinc-600 dark:text-zinc-300" size={18} />
@@ -183,6 +186,10 @@ export default function App() {
               </button>
             )}
           </div>
+          <button type="button" onClick={() => setOnlyTop((v) => !v)} aria-pressed={onlyTop}
+            className={`glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium ${onlyTop ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`}>
+            <Trophy size={16} className={onlyTop ? '' : 'text-amber-500'} />{t.topAI}
+          </button>
           <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm text-white">
             <Sparkles size={16} />{t.findMine}
           </button>
@@ -214,6 +221,7 @@ export default function App() {
           </label>
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown.length} {t.count}</p>
+        {onlyTop && <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300"><Trophy size={14} className="shrink-0 text-amber-500" />{t.topHint}</p>}
       </div>
 
       {shown.length === 0 ? (
@@ -227,7 +235,10 @@ export default function App() {
             return (
               <li key={x.name} className={`glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-lg font-semibold">{x.name}</h2>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold">
+                    {onlyTop && x.topRank !== undefined && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-400/30 px-1.5 text-xs font-bold text-amber-900 dark:text-amber-200" title={`Top ${x.topRank}`}>#{x.topRank}</span>}
+                    {x.name}
+                  </h2>
                   <div className="flex items-center gap-1">
                     <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
                     <button onClick={() => toggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
@@ -237,7 +248,17 @@ export default function App() {
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
                 <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
-                {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}</p>}
+                {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}{!x.plans && ` (${t.priceApprox})`}</p>}
+                {x.plans && (
+                  <div className="mt-2">
+                    <ul className="flex flex-wrap gap-1.5" aria-label={t.plans}>
+                      {x.plans.map((pl) => (
+                        <li key={pl.name} className="rounded-full bg-white/50 px-2.5 py-1 text-xs text-zinc-800 dark:bg-white/10 dark:text-zinc-100">{pl.name} <b className="font-semibold">${fmtUsd(pl.usd)}</b></li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">{t.priceChecked}</p>
+                  </div>
+                )}
                 <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`}
                   className="glass glass-press mt-3 flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-2 text-sm">
                   <span className="inline-flex items-center gap-2">

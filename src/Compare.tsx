@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Link2, Minus, X, ExternalLink } from 'lucide-react';
-import type { Tool } from './data';
+import { fmtUsd, type Tool } from './data';
 import { Stars } from './Reviews';
 
 const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
@@ -90,7 +90,16 @@ export function CompareDialog({ items, stats, t, description, escEnabled, shareU
               <tr className={row}><th scope="row" className={th}>{t.whatItDoes}</th>{items.map((x) => <td key={x.name} className={td}>{description(x)}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.category}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.category]}</td>)}</tr>
               <tr className={row}><th scope="row" className={th}>{t.pricing}</th>{items.map((x) => <td key={x.name} className={td}>{t[x.pricing]}</td>)}</tr>
-              <tr className={row}><th scope="row" className={th}>{t.startPrice}</th>{items.map((x) => <td key={x.name} className={td}>{x.priceUSD ? priceText(x) : t.none}</td>)}</tr>
+              <tr className={row}><th scope="row" className={th}>{t.plans}</th>{items.map((x) => (
+                <td key={x.name} className={td}>
+                  {x.plans ? (
+                    <div>
+                      <ul className="space-y-0.5">{x.plans.map((pl) => <li key={pl.name}>{pl.name}: <b className="font-semibold">${fmtUsd(pl.usd)}</b></li>)}</ul>
+                      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{priceText(x)}</p>
+                    </div>
+                  ) : x.priceUSD ? `${priceText(x)} (${t.priceApprox})` : t.none}
+                </td>
+              ))}</tr>
               <tr className={row}><th scope="row" className={th}>{t.rating}</th>
                 {items.map((x) => {
                   const s = stats(x.name);
