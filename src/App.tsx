@@ -41,6 +41,69 @@ function toolFromPath(): string | null {
   return (m && tools.find((x) => slugify(x.name) === m[1])?.name) || null;
 }
 
+const categoryTerms: Record<Category, string[]> = {
+  chat: ['chat', 'chatbot', 'assistant', 'yordamchi', 'suhbat', 'savol javob', 'общение', 'чат', 'ассистент', 'бот'],
+  image: ['image', 'picture', 'photo', 'rasm', 'surat', 'изображение', 'картинка', 'фото'],
+  coding: ['coding', 'code', 'programming', 'kod', 'dasturlash', 'программирование', 'код'],
+  video: ['video', 'videо', 'ролик', 'видео'],
+  audio: ['audio', 'voice', 'sound', 'ovoz', 'audio', 'голос', 'звук'],
+  productivity: ['productivity', 'ish', 'office', 'производительность', 'офис'],
+  writing: ['writing', 'write', 'yozish', 'matn', 'писать', 'текст'],
+  research: ['research', 'tadqiqot', 'izlanish', 'поиск', 'исследование'],
+  design: ['design', 'dizayn', 'дизайн'],
+  marketing: ['marketing', 'маркетинг'],
+  education: ['education', 'study', 'learning', "ta'lim", 'o‘qish', 'учёба', 'обучение'],
+  automation: ['automation', 'avtomatlashtirish', 'автоматизация'],
+  data: ['data', 'analytics', 'tahlil', 'данные', 'аналитика'],
+  translation: ['translation', 'translate', 'tarjima', 'перевод'],
+  cybersecurity: ['cybersecurity', 'security', 'kiberxavfsizlik', 'кибербезопасность'],
+  presentation: ['presentation', 'slides', 'taqdimot', 'презентация', 'слайды'],
+  '3d': ['3d', 'three dimensional', '3д', 'трёхмерный'],
+  business: ['business', 'biznes', 'бизнес'],
+};
+
+function normalizeSearch(value: string): string {
+  const cyrillic: Record<string, string> = { а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'e', ж:'j', з:'z', и:'i', й:'y', к:'k', л:'l', м:'m', н:'n', о:'o', п:'p', р:'r', с:'s', т:'t', у:'u', ф:'f', х:'x', ц:'ts', ч:'ch', ш:'sh', щ:'sh', ъ:'', ы:'i', ь:'', э:'e', ю:'yu', я:'ya' };
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[а-яё]/g, (letter) => cyrillic[letter] ?? letter)
+    .replace(/['’‘`]/g, '').replace(/[^a-z0-9.$]+/g, ' ').trim();
+}
+
+function interpretSearch(query: string) {
+  const q = normalizeSearch(query);
+  const alternative = /\b(alt|alternative|instead|similar|replace|replacement|muqobil|muqobili|orniga|o'rniga|boshqa|arzonroq|analog|analogues|замена|вместо|аналог|альтернатива|похож)\b/.test(q);
+  const freeOnly = /\b(free|bepul|tekin|бесплатно|бесплатный)\b/.test(q);
+  const cheap = /\b(cheap|cheaper|arzon|arzonroq|byudjet|budget|дешевле|недорогой)\b/.test(q);
+  const money = q.match(/(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:usd|dollar|dollars|доллар|долл|\$))/);
+  let budget = money ? Number(money[1] ?? money[2]) : undefined;
+  const source = tools.find((tool) => q.includes(normalizeSearch(tool.name)));
+  let sourcePlan: number | undefined;
+  if (source && !budget && source.plans?.length) {
+    const plan = source.plans.find((p) => q.includes(normalizeSearch(p.name)));
+    sourcePlan = plan?.usd ?? source.priceUSD;
+    if (alternative) budget = sourcePlan;
+  }
+  const category = (Object.keys(categoryTerms) as Category[]).find((key) =>
+    categoryTerms[key].some((term) => q.includes(normalizeSearch(term))));
+  return { q, alternative, freeOnly, cheap, budget, source, category, smart: alternative || freeOnly || cheap || !!budget || (!!source && !!category) };
+}
+
+function matchesSearch(tool: Tool, query: string, lang: Lang): boolean {
+  const intent = interpretSearch(query);
+  if (!intent.smart) {
+    const q = query.trim().toLowerCase();
+    return !q || tool.name.toLowerCase().includes(q) || getToolDescription(tool, lang).toLowerCase().includes(q);
+  }
+  if (intent.source && intent.alternative) {
+    if (tool.name === intent.source.name || tool.category !== intent.source.category) return false;
+  } else if (intent.source && intent.category && tool.category !== intent.category) return false;
+  if (intent.category && tool.category !== intent.category) return false;
+  if (intent.freeOnly && tool.pricing !== 'free') return false;
+  if (intent.budget !== undefined && (tool.priceUSD ?? (tool.pricing === 'free' ? 0 : Number.POSITIVE_INFINITY)) > intent.budget) return false;
+  if (intent.cheap && !intent.freeOnly && intent.budget === undefined && tool.pricing === 'paid' && tool.priceUSD === undefined) return false;
+  return true;
+}
+
 // First visit: light theme. After that, whatever the person last chose.
 function initialDark(): boolean {
   try {
@@ -146,14 +209,15 @@ export default function App() {
   }), []);
 
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const intent = interpretSearch(query);
     const list = tools.filter((x) =>
       (cat === 'all' || x.category === cat) &&
       (price === 'all' || x.pricing === price) &&
       (!onlyFav || favs.includes(x.name)) &&
       (!onlyTop || x.topRank !== undefined) &&
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
-      (!q || x.name.toLowerCase().includes(q) || getToolDescription(x, lang).toLowerCase().includes(q) || t[x.category].toLowerCase().includes(q)));
+      (!query.trim() || matchesSearch(x, query, lang) ||
+        (!intent.smart && t[x.category].toLowerCase().includes(query.trim().toLowerCase()))));
     if (onlyTop && sort === 'default') list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
     if (sort === 'rating') list.sort((a, b) => (ratingStats.get(b.name)?.avg ?? 0) - (ratingStats.get(a.name)?.avg ?? 0));
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
