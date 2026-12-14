@@ -70,6 +70,8 @@ export default function App() {
   const t = ui[lang];
   const describe = (tool: Tool) => getToolDescription(tool, lang);
   const topTools = useMemo(() => tools.filter((x) => x.topRank !== undefined).sort((a, b) => (a.topRank ?? 0) - (b.topRank ?? 0)), []);
+  // Calculate each tool's rating once; avoid rescanning reviews inside the sort comparator.
+  const ratingStats = useMemo(() => new Map(tools.map((tool) => [tool.name, stats(tool.name)])), [stats]);
 
   const headerRef = useRef<HTMLElement>(null);
   const titleWrapRef = useRef<HTMLDivElement>(null);
@@ -152,7 +154,7 @@ export default function App() {
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!q || x.name.toLowerCase().includes(q) || getToolDescription(x, lang).toLowerCase().includes(q) || t[x.category].toLowerCase().includes(q)));
     if (onlyTop && sort === 'default') list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
-    if (sort === 'rating') list.sort((a, b) => stats(b.name).avg - stats(a.name).avg);
+    if (sort === 'rating') list.sort((a, b) => (ratingStats.get(b.name)?.avg ?? 0) - (ratingStats.get(a.name)?.avg ?? 0));
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'price') list.sort((a, b) => {
       const categoryOrder = priceRank[a.pricing] - priceRank[b.pricing];
@@ -162,7 +164,7 @@ export default function App() {
       return aPrice - bPrice || a.name.localeCompare(b.name);
     });
     return list;
-  }, [query, cat, price, sort, onlyFav, onlyTop, favs, flags, stats, lang, t]);
+  }, [query, cat, price, sort, onlyFav, onlyTop, favs, flags, ratingStats, lang, t]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
@@ -277,7 +279,7 @@ export default function App() {
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {shown.map((x) => {
             const on = picked.includes(x.name);
-            const s = stats(x.name);
+            const s = ratingStats.get(x.name) ?? { avg: 0, count: 0 };
             const fav = favs.includes(x.name);
             return (
               <li key={x.name} className={`glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
