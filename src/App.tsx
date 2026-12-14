@@ -10,6 +10,7 @@ import { CompareDialog } from './Compare';
 import { Wizard } from './Wizard';
 import { getToolDescription } from './descriptions';
 import { AuthControls } from './AuthControls';
+import { TopSpotlight } from './TopSpotlight';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -67,6 +68,7 @@ export default function App() {
   const rate = useRate();
   const t = ui[lang];
   const describe = (tool: Tool) => getToolDescription(tool, lang);
+  const topTools = useMemo(() => tools.filter((x) => x.topRank !== undefined).sort((a, b) => (a.topRank ?? 0) - (b.topRank ?? 0)), []);
 
   const themeChosen = useRef(false);
   useEffect(() => {
@@ -172,7 +174,8 @@ export default function App() {
       <section className="py-9 sm:py-12 lg:py-16">
         <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <div className="mt-6 flex w-full max-w-2xl flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
+        <TopSpotlight tools={topTools} t={t} describe={describe} onOpen={setOpenTool} />
+        <div className="mt-4 flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:flex-wrap">
           <div className="relative block min-w-0 flex-1 sm:min-w-[14rem]">
             <label htmlFor="tool-search" className="sr-only">{t.search}</label>
             {/* z-10 keeps the icon above the blurred glass; otherwise the blur smears it away */}

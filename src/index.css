@@ -181,3 +181,20 @@ button, a, select { touch-action: manipulation; }
   .liquid-pop, .liquid-pop::after, .liquid-pop > *, .liquid-scrim { animation: none !important; }
   .liquid-pop::after { display: none; }
 }
+
+/* Top AI spotlight: slides rotate in 3D, slowly, with a liquid blur */
+.spot-stage { perspective: 900px; }
+.spot-slide { grid-area: 1 / 1; transform-origin: 50% 100%; backface-visibility: hidden; }
+.spot-in { animation: spot-in 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.spot-out { animation: spot-out 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+@keyframes spot-in {
+  from { opacity: 0; transform: translateY(18px) rotateX(-24deg) scale(0.96); filter: blur(10px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes spot-out {
+  from { opacity: 1; transform: none; filter: none; }
+  to   { opacity: 0; transform: translateY(-18px) rotateX(24deg) scale(0.96); filter: blur(10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot-in, .spot-out { animation: none !important; }
+}
