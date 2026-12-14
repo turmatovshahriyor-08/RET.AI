@@ -12,6 +12,7 @@ import { getToolDescription } from './descriptions';
 import { AuthControls } from './AuthControls';
 import { TopSpotlight } from './TopSpotlight';
 import { SortMenu } from './SortMenu';
+import { ToolLogo } from './ToolLogo';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -296,7 +297,10 @@ export default function App() {
                   </div>
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
-                <p className="mt-3 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
+                <div className="mt-3 flex min-h-24 flex-1 items-center justify-between gap-4">
+                  <p className="min-w-0 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
+                  <ToolLogo tool={x} hue={(x.name.length * 29) % 360} className="h-16 w-16" />
+                </div>
                 {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}{!x.plans && ` (${t.priceApprox})`}</p>}
                 {x.plans && (
                   <div className="mt-2">
