@@ -285,21 +285,21 @@ export default function App() {
             return (
               <li key={x.name} className={`glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="flex items-center gap-2 text-lg font-semibold">
-                    {onlyTop && x.topRank !== undefined && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-400/30 px-1.5 text-xs font-bold text-amber-900 dark:text-amber-200" title={`Top ${x.topRank}`}>#{x.topRank}</span>}
-                    {x.name}
-                  </h2>
-                  <div className="flex items-center gap-1">
+                  {onlyTop && x.topRank !== undefined && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-400/30 px-1.5 text-xs font-bold text-amber-900 dark:text-amber-200" title={`Top ${x.topRank}`}>#{x.topRank}</span>}
+                  <div className="ml-auto flex items-center gap-1">
                     <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
                     <button onClick={() => toggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
                       <Heart size={18} className={fav ? 'fill-pink-500 text-pink-500' : 'text-zinc-500'} />
                     </button>
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
-                <div className="mt-3 flex min-h-24 flex-1 items-center justify-between gap-4">
-                  <p className="min-w-0 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
-                  <ToolLogo tool={x} hue={(x.name.length * 29) % 360} className="h-16 w-16" />
+                <div className="mt-3 flex min-h-36 flex-1 items-center gap-4 sm:gap-5">
+                  <p className="min-w-0 flex-1 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
+                  <div className="flex w-[38%] max-w-36 shrink-0 flex-col items-center justify-center gap-2 text-center">
+                    <ToolLogo tool={x} hue={(x.name.length * 29) % 360} className="h-20 w-20 sm:h-24 sm:w-24" />
+                    <h2 className="w-full break-words text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{x.name}</h2>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
+                  </div>
                 </div>
                 {x.priceUSD && <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">{priceText(x)}{!x.plans && ` (${t.priceApprox})`}</p>}
                 {x.plans && (
