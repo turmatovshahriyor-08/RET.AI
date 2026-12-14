@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { fmtUsd, type Tool } from './data';
+import { Stars } from './Reviews';
+import { ToolLogo } from './ToolLogo';
 
 const INTERVAL = 4500; // slow on purpose
 const LEAVE_MS = 900;
+const NEAR_PX = 110; // rotation stops when the pointer gets this close to the card
 
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)';
@@ -17,46 +20,63 @@ function useReducedMotion() {
   return reduce;
 }
 
+type Stats = (name: string) => { avg: number; count: number };
+
 interface Props {
   tools: Tool[];
   t: Record<string, string>;
   describe: (tool: Tool) => string;
+  stats: Stats;
   onOpen: (name: string) => void;
 }
 
-interface SlideProps { tool: Tool; index: number; t: Record<string, string>; describe: (tool: Tool) => string; leaving?: boolean; onOpen: (name: string) => void }
+interface SlideProps { tool: Tool; index: number; t: Record<string, string>; describe: (tool: Tool) => string; stats: Stats; leaving?: boolean; onOpen: (name: string) => void }
 
-function Slide({ tool, index, t, describe, leaving, onOpen }: SlideProps) {
+function Slide({ tool, index, t, describe, stats, leaving, onOpen }: SlideProps) {
   const hue = (index * 47 + 260) % 360;
-  const price = tool.priceUSD ? `${t.from} $${fmtUsd(tool.priceUSD)}${t.perMonth}` : t[tool.pricing];
+  const s = stats(tool.name);
   return (
     <button type="button" onClick={() => onOpen(tool.name)} aria-label={`${t.rate}: ${tool.name}`}
       aria-hidden={leaving || undefined} tabIndex={leaving ? -1 : undefined}
-      className={`spot-slide flex w-full items-center gap-4 text-left ${leaving ? 'spot-out' : 'spot-in'}`}>
-      <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-bold text-white shadow-lg ring-1 ring-white/50"
-        style={{ background: `linear-gradient(135deg, hsl(${hue} 80% 58%), hsl(${(hue + 45) % 360} 80% 44%))` }}>
-        {tool.name.charAt(0).toUpperCase()}
-      </span>
+      className={`spot-slide flex w-full items-start gap-4 text-left ${leaving ? 'spot-out' : 'spot-in'}`}>
+      <ToolLogo tool={tool} hue={hue} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="rounded-full bg-amber-400/30 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">#{tool.topRank}</span>
           <span className="truncate text-lg font-semibold">{tool.name}</span>
           <span className="text-xs text-zinc-600 dark:text-zinc-400">{t[tool.category]}</span>
-          <span className="rounded-full bg-white/50 px-2 py-0.5 text-xs text-zinc-800 dark:bg-white/10 dark:text-zinc-100">{price}</span>
         </span>
-        <span className="mt-1 line-clamp-2 block text-sm text-zinc-700 dark:text-zinc-300">{describe(tool)}</span>
+        <span className="mt-1 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+          <Stars value={s.avg} size={14} />
+          <span>{s.count ? `${s.avg.toFixed(1)} (${s.count})` : t.noRatings}</span>
+        </span>
+        <span className="mt-1.5 line-clamp-2 block text-sm text-zinc-700 dark:text-zinc-300">{describe(tool)}</span>
+        <span className="mt-2 flex flex-wrap items-center gap-1.5">
+          {tool.plans ? tool.plans.map((pl) => (
+            <span key={pl.name} className="rounded-full bg-white/60 px-2.5 py-1 text-xs text-zinc-800 dark:bg-white/10 dark:text-zinc-100">
+              {pl.name} <b className="font-semibold">${fmtUsd(pl.usd)}</b>
+            </span>
+          )) : (
+            <span className="rounded-full bg-white/60 px-2.5 py-1 text-xs font-medium text-zinc-800 dark:bg-white/10 dark:text-zinc-100">
+              {tool.priceUSD ? `${t.from} $${fmtUsd(tool.priceUSD)}${t.perMonth} (${t.priceApprox})` : t[tool.pricing]}
+            </span>
+          )}
+        </span>
+        {tool.plans && <span className="mt-1 block text-[11px] text-zinc-600 dark:text-zinc-400">{t.priceChecked}</span>}
       </span>
     </button>
   );
 }
 
-/** Top AI tools that slowly rotate in a glass card. Pauses on hover/focus and has a pause button. */
-export function TopSpotlight({ tools, t, describe, onOpen }: Props) {
+/** Top AI tools that slowly rotate in a glass card. Stops when the pointer is on or near the card, and has a pause button. */
+export function TopSpotlight({ tools, t, describe, stats, onOpen }: Props) {
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
-  const [hold, setHold] = useState(false);
+  const [hold, setHold] = useState(false); // pointer on the card, or keyboard focus inside it
+  const [near, setNear] = useState(false); // pointer close to the card
   const [userPaused, setUserPaused] = useState(false);
   const indexRef = useRef(0);
+  const sectionRef = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const count = tools.length;
 
@@ -74,12 +94,35 @@ export function TopSpotlight({ tools, t, describe, onOpen }: Props) {
     return () => window.clearTimeout(id);
   }, [prev]);
 
-  // rotate on a timer; stops while hovered, focused, paused, or when the system asks for less motion
+  // proximity: stop before the pointer even reaches the card, so it never swaps just as you go to click
   useEffect(() => {
-    if (reduce || userPaused || hold || count < 2) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const { clientX: x, clientY: y } = e;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = sectionRef.current?.getBoundingClientRect();
+        if (!r) return;
+        setNear(x >= r.left - NEAR_PX && x <= r.right + NEAR_PX && y >= r.top - NEAR_PX && y <= r.bottom + NEAR_PX);
+      });
+    };
+    const onLeaveWindow = () => setNear(false);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeaveWindow);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeaveWindow);
+    };
+  }, []);
+
+  const stopped = reduce || userPaused || hold || near;
+  useEffect(() => {
+    if (stopped || count < 2) return;
     const id = window.setTimeout(() => go((indexRef.current + 1) % count), INTERVAL);
     return () => window.clearTimeout(id);
-  }, [index, reduce, userPaused, hold, count, go]);
+  }, [index, stopped, count, go]);
 
   if (!count) return null;
   const current = tools[index];
@@ -87,13 +130,13 @@ export function TopSpotlight({ tools, t, describe, onOpen }: Props) {
   const paused = userPaused || reduce;
 
   return (
-    <section aria-roledescription="carousel" aria-label={t.spotlight}
+    <section ref={sectionRef} aria-roledescription="carousel" aria-label={t.spotlight}
       className="glass mt-6 w-full max-w-2xl rounded-3xl p-4 sm:mt-8 sm:p-5"
       onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}
       onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
       <div className="spot-stage grid overflow-hidden" aria-live="off">
-        {leaving && <Slide key={`out-${prev}`} tool={leaving} index={prev!} t={t} describe={describe} onOpen={onOpen} leaving />}
-        <Slide key={`in-${index}`} tool={current} index={index} t={t} describe={describe} onOpen={onOpen} />
+        {leaving && <Slide key={`out-${prev}`} tool={leaving} index={prev!} t={t} describe={describe} stats={stats} onOpen={onOpen} leaving />}
+        <Slide key={`in-${index}`} tool={current} index={index} t={t} describe={describe} stats={stats} onOpen={onOpen} />
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex items-center" role="group" aria-label={t.spotlight}>

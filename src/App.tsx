@@ -11,6 +11,7 @@ import { Wizard } from './Wizard';
 import { getToolDescription } from './descriptions';
 import { AuthControls } from './AuthControls';
 import { TopSpotlight } from './TopSpotlight';
+import { SortMenu } from './SortMenu';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -174,7 +175,7 @@ export default function App() {
       <section className="py-9 sm:py-12 lg:py-16">
         <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <TopSpotlight tools={topTools} t={t} describe={describe} onOpen={setOpenTool} />
+        <TopSpotlight tools={topTools} t={t} describe={describe} stats={stats} onOpen={setOpenTool} />
         <div className="mt-4 flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:flex-wrap">
           <div className="relative block min-w-0 flex-1 sm:min-w-[14rem]">
             <label htmlFor="tool-search" className="sr-only">{t.search}</label>
@@ -216,12 +217,10 @@ export default function App() {
           {(['uz', 'noVpn', 'localPay'] as const).filter((k) => available[k]).map((k) => (
             <button key={k} className={chip(flags[k])} aria-pressed={flags[k]} onClick={() => setFlags({ ...flags, [k]: !flags[k] })}>{t[k]}</button>
           ))}
-          <label className="ml-auto flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-            {t.sort}
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="glass rounded-full py-1.5 pl-3 pr-2 text-zinc-900 dark:text-zinc-100">
-              {sorts.map((s) => <option key={s} value={s}>{t[sortKey[s]]}</option>)}
-            </select>
-          </label>
+          <div className="ml-auto flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <span aria-hidden="true">{t.sort}</span>
+            <SortMenu label={t.sort} value={sort} onChange={setSort} options={sorts.map((v) => ({ value: v, label: t[sortKey[v]] }))} />
+          </div>
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown.length} {t.count}</p>
         {onlyTop && <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300"><Trophy size={14} className="shrink-0 text-amber-500" />{t.topHint}</p>}

@@ -198,3 +198,8 @@ button, a, select { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .spot-in, .spot-out { animation: none !important; }
 }
+
+/* Sort menu opened above its button on short viewports */
+@media (min-width: 640px) {
+  .liquid-pop[data-above='true'] { transform-origin: 100% 100%; --pop-y: 12px; }
+}
