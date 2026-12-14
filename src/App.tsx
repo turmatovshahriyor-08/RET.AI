@@ -71,7 +71,7 @@ function normalizeSearch(value: string): string {
 
 function interpretSearch(query: string) {
   const q = normalizeSearch(query);
-  const alternative = /\b(alt|alternative|instead|similar|replace|replacement|muqobil|muqobili|orniga|o'rniga|boshqa|arzonroq|analog|analogues|замена|вместо|аналог|альтернатива|похож)\b/.test(q);
+  const alternative = /\b(alt|alternative|instead|similar|replace|replacement|muqobil|muqobili|orniga|oxshash|boshqa|arzonroq|analog|analogues|замена|вместо|аналог|альтернатива|похож)\b/.test(q);
   const freeOnly = /\b(free|bepul|tekin|бесплатно|бесплатный)\b/.test(q);
   const cheap = /\b(cheap|cheaper|arzon|arzonroq|byudjet|budget|дешевле|недорогой)\b/.test(q);
   const money = q.match(/(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:usd|dollar|dollars|доллар|долл|\$))/);
@@ -98,8 +98,8 @@ function matchesSearch(tool: Tool, query: string, lang: Lang): boolean {
     if (tool.name === intent.source.name || tool.category !== intent.source.category) return false;
   } else if (intent.source && intent.category && tool.category !== intent.category) return false;
   if (intent.category && tool.category !== intent.category) return false;
-  if (intent.freeOnly && tool.pricing !== 'free') return false;
-  if (intent.budget !== undefined && (tool.priceUSD ?? (tool.pricing === 'free' ? 0 : Number.POSITIVE_INFINITY)) > intent.budget) return false;
+  if (intent.freeOnly && tool.pricing === 'paid') return false;
+  if (intent.budget !== undefined && (tool.priceUSD ?? (tool.pricing !== 'paid' ? 0 : Number.POSITIVE_INFINITY)) > intent.budget) return false;
   if (intent.cheap && !intent.freeOnly && intent.budget === undefined && tool.pricing === 'paid' && tool.priceUSD === undefined) return false;
   return true;
 }
@@ -218,7 +218,11 @@ export default function App() {
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!query.trim() || matchesSearch(x, query, lang) ||
         (!intent.smart && t[x.category].toLowerCase().includes(query.trim().toLowerCase()))));
-    if (onlyTop && sort === 'default') list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
+    if (intent.alternative || intent.cheap || intent.budget !== undefined) {
+      const cost = (tool: Tool) => tool.priceUSD ?? (tool.pricing !== 'paid' ? 0 : Number.POSITIVE_INFINITY);
+      list.sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name));
+    }
+    if (onlyTop && sort === 'default' && !intent.alternative && !intent.cheap && intent.budget === undefined) list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
     if (sort === 'rating') list.sort((a, b) => (ratingStats.get(b.name)?.avg ?? 0) - (ratingStats.get(a.name)?.avg ?? 0));
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'price') list.sort((a, b) => {
