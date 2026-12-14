@@ -71,9 +71,9 @@ function normalizeSearch(value: string): string {
 
 function interpretSearch(query: string) {
   const q = normalizeSearch(query);
-  const alternative = /\b(alt|alternative|instead|similar|replace|replacement|muqobil|muqobili|orniga|oxshash|boshqa|arzonroq|analog|analogues|замена|вместо|аналог|альтернатива|похож)\b/.test(q);
-  const freeOnly = /\b(free|bepul|tekin|бесплатно|бесплатный)\b/.test(q);
-  const cheap = /\b(cheap|cheaper|arzon|arzonroq|byudjet|budget|дешевле|недорогой)\b/.test(q);
+  const alternative = /\b(alt|alternative|instead|similar|replace|replacement|muqobil|muqobili|orniga|oxshash|boshqa|arzonroq|analog|analogues|zamena|vmesto|alternativa|pohozhi)\b/.test(q);
+  const freeOnly = /\b(free|bepul|tekin|besplatno|besplatnyi)\b/.test(q);
+  const cheap = /\b(cheap|cheaper|arzon|arzonroq|byudjet|budget|deshevle|nedorogoi)\b/.test(q);
   const money = q.match(/(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:usd|dollar|dollars|доллар|долл|\$))/);
   let budget = money ? Number(money[1] ?? money[2]) : undefined;
   const source = tools.find((tool) => q.includes(normalizeSearch(tool.name)));
