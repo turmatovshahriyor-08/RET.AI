@@ -203,3 +203,24 @@ button, a, select { touch-action: manipulation; }
 @media (min-width: 640px) {
   .liquid-pop[data-above='true'] { transform-origin: 100% 100%; --pop-y: 12px; }
 }
+
+/* Scroll title: the hero heading fades away as a compact copy settles into the header */
+.hero-title {
+  transform-origin: 50% 0;
+  opacity: calc(1 - var(--p, 0));
+  transform: translateY(calc(var(--p, 0) * -18px)) scale(calc(1 - var(--p, 0) * 0.1));
+  filter: blur(calc(var(--p, 0) * 7px));
+  will-change: transform, opacity, filter;
+}
+.dock-title {
+  opacity: 0;
+  transform: translateY(26px) scale(1.5);
+  filter: blur(10px);
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s ease;
+}
+.dock-title[data-docked='true'] { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-title { opacity: 1; transform: none; filter: none; }
+  .dock-title, .dock-title[data-docked='true'] { transition: none; transform: none; filter: none; }
+}

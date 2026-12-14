@@ -71,6 +71,10 @@ export default function App() {
   const describe = (tool: Tool) => getToolDescription(tool, lang);
   const topTools = useMemo(() => tools.filter((x) => x.topRank !== undefined).sort((a, b) => (a.topRank ?? 0) - (b.topRank ?? 0)), []);
 
+  const headerRef = useRef<HTMLElement>(null);
+  const titleWrapRef = useRef<HTMLDivElement>(null);
+  const heroTitleRef = useRef<HTMLHeadingElement>(null);
+  const [docked, setDocked] = useState(false);
   const themeChosen = useRef(false);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -91,6 +95,41 @@ export default function App() {
     if (picked.length) url.searchParams.set('compare', picked.join(',')); else url.searchParams.delete('compare');
     window.history.replaceState(null, '', url);
   }, [picked]);
+
+  // Scrolling down: the big title fades and shrinks away while a compact copy settles into the header
+  useEffect(() => {
+    const header = headerRef.current;
+    const wrap = titleWrapRef.current;
+    const h1 = heroTitleRef.current;
+    if (!header || !wrap || !h1) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let raf = 0;
+    let isDocked = false;
+    const update = () => {
+      raf = 0;
+      const headerBottom = header.getBoundingClientRect().bottom;
+      const box = wrap.getBoundingClientRect(); // the wrapper is never transformed, so this cannot feed back into itself
+      // 0 while the title is fully below the header, 1 once it has slid underneath it
+      const p = Math.min(1, Math.max(0, 1 - (box.bottom - headerBottom) / Math.max(box.height, 1)));
+      h1.style.setProperty('--p', reduce.matches ? '0' : p.toFixed(3));
+      const next = isDocked ? p > 0.35 : p > 0.55; // a little hysteresis stops flicker around the threshold
+      if (next !== isDocked) { isDocked = next; setDocked(next); }
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [lang]);
+
+  const scrollToTop = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
 
   const closeTool = () => {
     setOpenTool(null);
@@ -165,15 +204,21 @@ export default function App() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-3 pb-36 pt-3 sm:px-5 sm:pb-32 sm:pt-5 lg:px-8">
-      <header className="glass sticky top-2 z-40 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl px-3 py-2 sm:top-3 sm:rounded-full sm:pl-5 sm:pr-2">
+      <header ref={headerRef} className="glass sticky top-2 z-40 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl px-3 py-2 sm:top-3 sm:rounded-full sm:pl-5 sm:pr-2">
         <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
+        <button type="button" onClick={scrollToTop} data-docked={docked} tabIndex={docked ? 0 : -1} aria-hidden={!docked} aria-label={t.toTop}
+          className="dock-title min-w-0 flex-1 truncate px-2 text-center text-sm font-semibold text-zinc-900 dark:text-zinc-100 sm:text-base">
+          {t.title}
+        </button>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <AuthControls t={t} lang={lang} onLangChange={setLang} dark={dark} onToggleTheme={toggleTheme} />
         </div>
       </header>
 
       <section className="py-9 sm:py-12 lg:py-16">
-        <h1 className="max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
+        <div ref={titleWrapRef}>
+          <h1 ref={heroTitleRef} className="hero-title max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
+        </div>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
         <TopSpotlight tools={topTools} t={t} describe={describe} stats={stats} onOpen={setOpenTool} />
         <div className="mt-4 flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:flex-wrap">

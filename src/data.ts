@@ -170,6 +170,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     clearSearch: 'Clear search',
     topAI: 'Top AI', topHint: 'Top 10 most visited AI tools in our catalog (Semrush, Oct 2026).', plans: 'Plans & prices', priceChecked: 'Prices checked Dec 2026 (USD, US list prices)', priceApprox: 'approx.',
     spotlight: 'Top AI spotlight', pauseRotation: 'Pause rotation', playRotation: 'Resume rotation',
+    toTop: 'Back to top',
   },
   ru: {
     title: 'Найдите подходящий ИИ-инструмент', sub: 'Просматривайте, фильтруйте и сравнивайте ИИ-инструменты под вашу задачу.',
@@ -184,6 +185,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     clearSearch: 'Очистить поиск',
     topAI: 'Топ ИИ', topHint: 'Топ-10 самых посещаемых ИИ-инструментов каталога (Semrush, окт. 2026).', plans: 'Тарифы и цены', priceChecked: 'Цены проверены в дек. 2026 (USD, цены для США)', priceApprox: 'прибл.',
     spotlight: 'Витрина топ ИИ', pauseRotation: 'Остановить смену', playRotation: 'Продолжить смену',
+    toTop: 'Наверх',
   },
   uz: {
     title: "Mos sun'iy intellekt vositasini toping", sub: "Vazifangizga qarab AI vositalarini ko'ring, saralang va solishtiring.",
@@ -198,5 +200,6 @@ export const ui: Record<Lang, Record<string, string>> = {
     clearSearch: 'Qidiruvni tozalash',
     topAI: 'Top AI', topHint: "Katalogdagi eng ko'p tashrif buyurilgan 10 ta AI vosita (Semrush, 2026-oktyabr).", plans: 'Tariflar va narxlar', priceChecked: "Narxlar 2026-dekabrda tekshirilgan (USD, AQSH narxlari)", priceApprox: 'taxminiy',
     spotlight: 'Top AI vitrinasi', pauseRotation: "Almashishni to'xtatish", playRotation: 'Almashishni davom ettirish',
+    toTop: 'Tepaga qaytish',
   },
 };
