@@ -25,7 +25,9 @@ export function SortMenu<T extends string>({ label, value, options, onChange }: 
     const r = buttonRef.current?.getBoundingClientRect();
     if (!r) return;
     const need = options.length * 48 + 24;
-    const above = window.innerHeight - r.bottom < need + 16 && r.top > need + 16;
+    // Desktop menus open upward when possible so the panel does not cover the first row of tool cards.
+    const desktop = window.matchMedia('(min-width: 640px)').matches;
+    const above = desktop ? r.top > need + 16 : window.innerHeight - r.bottom < need + 16 && r.top > need + 16;
     setPlace({ top: r.bottom + 10, bottom: window.innerHeight - r.top + 10, right: Math.max(8, window.innerWidth - r.right), above });
   }, [options.length]);
 
