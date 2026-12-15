@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase, currentUserId } from './supabase';
+import { getSupabase, getSupabaseIdle, currentUserId, supabaseConfigured } from './supabase';
 
 export interface Review {
   id: string;
@@ -54,25 +54,33 @@ export function useReviews() {
   const [stored, setStored] = useState<Stored[]>(loadLocal);
   const [uid, setUid] = useState<string | null>(null);
   const [remote, setRemote] = useState(false);
-  const [loading, setLoading] = useState(!!supabase);
+  const [loading, setLoading] = useState(supabaseConfigured);
 
   // Follow the signed-in user so "your review" is right after sign-in and sign-out
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabaseConfigured) return;
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => { if (alive) setUid(data.session?.user.id ?? null); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUid(session?.user.id ?? null));
-    return () => { alive = false; subscription.unsubscribe(); };
+    let unsubscribe: (() => void) | undefined;
+    getSupabaseIdle().then((sb) => {
+      if (!sb || !alive) return;
+      sb.auth.getSession().then(({ data }) => { if (alive) setUid(data.session?.user.id ?? null); });
+      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => setUid(session?.user.id ?? null));
+      unsubscribe = () => subscription.unsubscribe();
+    });
+    return () => { alive = false; unsubscribe?.(); };
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabaseConfigured) return;
     let alive = true;
     let gaveUp = false;
-    // A slow or unreachable server must not keep people waiting: after a few seconds, work in this browser
-    const timer = window.setTimeout(() => { gaveUp = true; if (alive) setLoading(false); }, LOAD_TIMEOUT_MS);
+    let timer: number | undefined;
     (async () => {
       try {
+        const supabase = await getSupabaseIdle();
+        if (!supabase || !alive) return;
+        // A slow or unreachable server must not keep people waiting: after a few seconds, work in this browser
+        timer = window.setTimeout(() => { gaveUp = true; if (alive) setLoading(false); }, LOAD_TIMEOUT_MS);
         const { data, error } = await supabase.from('reviews').select(COLUMNS)
           .order('created_at', { ascending: false }).limit(1000);
         if (error || !data || !alive || gaveUp) return;
@@ -97,10 +105,11 @@ export function useReviews() {
   const save = useCallback(async (tool: string, rating: number, nameIn: string, textIn: string): Promise<boolean> => {
     const name = nameIn.trim().slice(0, 40);
     const text = textIn.trim().slice(0, 500);
-    if (supabase && remote) {
+    if (remote) {
       try {
+        const supabase = await getSupabase();
         const owner = await currentUserId(true);
-        if (!owner) return false;
+        if (!supabase || !owner) return false;
         const { data, error } = await supabase.from('reviews')
           .upsert({ tool, user_id: owner, rating, name, text }, { onConflict: 'tool,user_id' })
           .select(COLUMNS).single();
@@ -123,10 +132,11 @@ export function useReviews() {
 
   const remove = useCallback(async (tool: string): Promise<boolean> => {
     let owner: string | null = null;
-    if (supabase && remote) {
+    if (remote) {
       try {
+        const supabase = await getSupabase();
         owner = await currentUserId(false);
-        if (!owner) return false;
+        if (!supabase || !owner) return false;
         const { error } = await supabase.from('reviews').delete().eq('tool', tool).eq('user_id', owner);
         if (error) return false;
       } catch { return false; }

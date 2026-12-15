@@ -22,15 +22,21 @@ body {
   @apply text-zinc-900 antialiased;
   min-height: 100vh;
   background-color: #f5f3ff;
+}
+/* The coloured glow sits on its own fixed layer, so scrolling never repaints it */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(55vmax 55vmax at 8% -5%, rgba(232, 121, 249, 0.55), transparent 60%),
     radial-gradient(50vmax 50vmax at 100% 15%, rgba(96, 165, 250, 0.5), transparent 60%),
     radial-gradient(60vmax 60vmax at 45% 105%, rgba(251, 146, 160, 0.45), transparent 60%);
-  background-attachment: fixed;
 }
-.dark body {
-  @apply text-zinc-100;
-  background-color: #07060d;
+.dark body { @apply text-zinc-100; background-color: #07060d; }
+.dark body::before {
   background-image:
     radial-gradient(55vmax 55vmax at 8% -5%, rgba(168, 85, 247, 0.5), transparent 60%),
     radial-gradient(50vmax 50vmax at 100% 15%, rgba(59, 130, 246, 0.38), transparent 60%),
@@ -49,8 +55,6 @@ body {
   /* Selected control: tinted glass */
   .glass-active {
     background: linear-gradient(145deg, rgba(168, 85, 247, 0.92), rgba(126, 34, 206, 0.85));
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
     border: 1px solid rgba(255, 255, 255, 0.45);
     box-shadow: 0 6px 20px rgba(126, 34, 206, 0.4), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
   }
@@ -215,13 +219,12 @@ button, a, select { touch-action: manipulation; }
   transform-origin: 50% 0;
   opacity: calc(1 - var(--p, 0));
   transform: translateY(calc(var(--p, 0) * -18px)) scale(calc(1 - var(--p, 0) * 0.1));
-  filter: blur(calc(var(--p, 0) * 7px));
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 .dock-title {
   opacity: 0;
   transform: translateY(26px) scale(1.5);
-  filter: blur(10px);
+  filter: blur(6px);
   pointer-events: none;
   transition: opacity 0.55s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s ease;
 }
@@ -230,3 +233,38 @@ button, a, select { touch-action: manipulation; }
   .hero-title { opacity: 1; transform: none; filter: none; }
   .dock-title, .dock-title[data-docked='true'] { transition: none; transform: none; filter: none; }
 }
+
+/* ---- Lighter rendering on phones, tablets and touch screens ----
+   Hundreds of blurred glass surfaces are what makes scrolling stutter. Small surfaces become plain
+   translucent panels; only the header and the overlays (menus, dialogs) keep a lighter blur. */
+@media (max-width: 899px), (pointer: coarse) {
+  .glass:not(.glass-strong):not(header) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    --glass-bg: rgba(255, 255, 255, 0.68);
+    --glass-lo: rgba(255, 255, 255, 0.48);
+    box-shadow: 0 4px 14px rgba(88, 28, 135, 0.1), inset 0 1px 0 var(--glass-hi);
+  }
+  .dark .glass:not(.glass-strong):not(header) {
+    --glass-bg: rgba(46, 38, 74, 0.72);
+    --glass-lo: rgba(34, 28, 56, 0.64);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--glass-hi);
+  }
+  header.glass, .glass.glass-strong {
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  /* menus and carousel: no blur or 3D in the animation itself */
+  .liquid-pop { animation-name: liquid-in-lite; will-change: transform, opacity; }
+  .liquid-pop.is-closing { animation-name: liquid-out-lite; }
+  .liquid-pop::after { display: none; }
+  .spot-in { animation-name: spot-in-lite; }
+  .spot-out { animation-name: spot-out-lite; }
+}
+@keyframes liquid-in-lite { from { opacity: 0; transform: translateY(var(--pop-y)) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes liquid-out-lite { to { opacity: 0; transform: translateY(var(--pop-y)) scale(0.96); } }
+@keyframes spot-in-lite { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes spot-out-lite { from { opacity: 1; } to { opacity: 0; transform: translateY(-12px); } }
+
+/* Cards below the fold are not laid out or painted until they get close */
+.card-lazy { content-visibility: auto; contain-intrinsic-size: auto 300px; }

@@ -3,19 +3,13 @@ import { Star, X } from 'lucide-react';
 import type { Review } from './useReviews';
 
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
+  // One text node painted with a hard-stop gradient: cheap, unlike ten SVG stars per card
+  const pct = Math.max(0, Math.min(5, value)) * 20;
   return (
-    <span className="inline-flex" role="img" aria-label={`${value.toFixed(1)} / 5`}>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const fill = Math.max(0, Math.min(1, value - (i - 1)));
-        return (
-          <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
-            <Star size={size} className="text-zinc-400/70" />
-            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
-              <Star size={size} className="fill-amber-400 text-amber-400" style={{ minWidth: size }} />
-            </span>
-          </span>
-        );
-      })}
+    <span role="img" aria-label={`${value.toFixed(1)} / 5`}
+      className="inline-block select-none whitespace-nowrap bg-clip-text leading-none tracking-[0.1em] text-transparent"
+      style={{ fontSize: size, backgroundImage: `linear-gradient(90deg, #fbbf24 ${pct}%, rgba(161,161,170,0.55) ${pct}%)`, WebkitBackgroundClip: 'text' }}>
+      ★★★★★
     </span>
   );
 }

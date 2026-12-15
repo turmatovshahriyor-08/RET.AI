@@ -75,6 +75,8 @@ export function TopSpotlight({ tools, t, describe, stats, onOpen }: Props) {
   const [hold, setHold] = useState(false); // pointer on the card, or keyboard focus inside it
   const [near, setNear] = useState(false); // pointer close to the card
   const [userPaused, setUserPaused] = useState(false);
+  const [onScreen, setOnScreen] = useState(true); // off-screen or background tabs never run the timer
+  const [tabHidden, setTabHidden] = useState(() => document.hidden);
   const indexRef = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
@@ -117,7 +119,19 @@ export function TopSpotlight({ tools, t, describe, stats, onOpen }: Props) {
     };
   }, []);
 
-  const stopped = reduce || userPaused || hold || near;
+  useEffect(() => {
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    const el = sectionRef.current;
+    let observer: IntersectionObserver | undefined;
+    if (el && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+      observer.observe(el);
+    }
+    return () => { document.removeEventListener('visibilitychange', onVisibility); observer?.disconnect(); };
+  }, []);
+
+  const stopped = reduce || userPaused || hold || near || !onScreen || tabHidden;
   useEffect(() => {
     if (stopped || count < 2) return;
     const id = window.setTimeout(() => go((indexRef.current + 1) % count), INTERVAL);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom';
 import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound, Languages, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { getSupabase, getSupabaseIdle, supabaseConfigured } from './supabase';
 
 interface Profile { email: string; name: string; avatar: string | null }
 
@@ -58,14 +58,18 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(toProfile(data.session?.user));
+    if (!supabaseConfigured) return;
+    let alive = true;
+    let unsubscribe: (() => void) | undefined;
+    // A returning Google sign-in must be picked up straight away; otherwise wait for an idle moment
+    const returning = /access_token|[?&]code=/.test(window.location.hash + window.location.search);
+    (returning ? getSupabase() : getSupabaseIdle()).then((sb) => {
+      if (!sb || !alive) return;
+      sb.auth.getSession().then(({ data }) => { if (alive) setUser(toProfile(data.session?.user)); });
+      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => setUser(toProfile(session?.user)));
+      unsubscribe = () => subscription.unsubscribe();
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(toProfile(session?.user));
-    });
-    return () => subscription.unsubscribe();
+    return () => { alive = false; unsubscribe?.(); };
   }, []);
 
   const measure = useCallback(() => {
@@ -98,10 +102,12 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
   }, [menuOpen, closeMenu, measure]);
 
   const signIn = async () => {
-    if (!supabase || busy) return;
+    if (!supabaseConfigured || busy) return;
     setBusy(true);
     setError('');
     try {
+      const supabase = await getSupabase();
+      if (!supabase) throw new Error('unavailable');
       const { data: { session } } = await supabase.auth.getSession();
       const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
       // Link Google to an existing anonymous session so its saved reviews remain owned by the same account.
@@ -117,10 +123,12 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
   };
 
   const signOut = async () => {
-    if (!supabase || busy) return;
+    if (!supabaseConfigured || busy) return;
     setBusy(true);
     setError('');
     try {
+      const supabase = await getSupabase();
+      if (!supabase) throw new Error('unavailable');
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) setError(signOutError.message);
     } catch {
@@ -191,7 +199,7 @@ export function AuthControls({ t, lang, onLangChange, dark, onToggleTheme }: Pro
                 <LogOut size={17} /><span>{busy ? t.loginBusy : t.logout}</span>
               </button>
             ) : (
-              <button type="button" role="menuitem" onClick={signIn} disabled={!supabase || busy} title={!supabase ? t.loginUnavailable : t.loginGoogle} className="glass-active glass-press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" role="menuitem" onClick={signIn} disabled={!supabaseConfigured || busy} title={!supabaseConfigured ? t.loginUnavailable : t.loginGoogle} className="glass-active glass-press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
                 <LogIn size={16} /><span>{busy ? t.loginBusy : t.loginGoogle}</span>
               </button>
             )}

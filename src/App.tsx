@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine, Trophy } from 'lucide-react';
+import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine, Trophy, Flame, Eye } from 'lucide-react';
 import { tools, ui, slugify, fmtUsd, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './useReviews';
 import { useRate } from './rate';
@@ -13,6 +13,7 @@ import { AuthControls } from './AuthControls';
 import { TopSpotlight } from './TopSpotlight';
 import { SortMenu } from './SortMenu';
 import { ToolLogo } from './ToolLogo';
+import { useTrending, trackView, trackSave } from './trending';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
@@ -20,6 +21,7 @@ const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
 const langs: Lang[] = ['en', 'ru', 'uz'];
 const locales: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
 const MAX_COMPARE = 4;
+const PAGE_SIZE = 24; // cards drawn at once; the rest sit behind "Show more"
 type Sort = 'default' | 'rating' | 'name' | 'price';
 const sorts: Sort[] = ['default', 'rating', 'name', 'price'];
 const sortKey: Record<Sort, string> = { default: 'sortDefault', rating: 'sortRating', name: 'sortName', price: 'sortPrice' };
@@ -123,6 +125,8 @@ export default function App() {
   const [sort, setSort] = useState<Sort>('default');
   const [onlyFav, setOnlyFav] = useState(false);
   const [onlyTop, setOnlyTop] = useState(false);
+  const [onlyTrending, setOnlyTrending] = useState(false);
+  const [pageState, setPageState] = useState({ sig: '', n: PAGE_SIZE });
   const [flags, setFlags] = useState<Record<'uz' | 'noVpn' | 'localPay', boolean>>({ uz: false, noVpn: false, localPay: false });
   const [picked, setPicked] = useState<string[]>(initialPicked);
   const [compareOpen, setCompareOpen] = useState(() => initialPicked().length >= 2);
@@ -130,6 +134,11 @@ export default function App() {
   const [wizard, setWizard] = useState(false);
   const { reviews, save, remove, stats, shared, loading: reviewsLoading } = useReviews();
   const { favs, toggle: toggleFav } = useFavorites();
+  const trending = useTrending(onlyTrending);
+
+  const openToolDialog = (name: string) => { setOpenTool(name); void trackView(name); };
+  const onToggleFav = (name: string) => { const saved = !favs.includes(name); toggleFav(name); void trackSave(name, saved); };
+  useEffect(() => { const n = toolFromPath(); if (n) void trackView(n); }, []);
   const rate = useRate();
   const t = ui[lang];
   const describe = (tool: Tool) => getToolDescription(tool, lang);
@@ -208,6 +217,17 @@ export default function App() {
     uz: tools.some((x) => x.uz), noVpn: tools.some((x) => x.noVpn), localPay: tools.some((x) => x.localPay),
   }), []);
 
+  // Trending: tools with live activity first (views + 3 x saves); top picks fill the rest so the view is never empty
+  const trendMap = useMemo(() => new Map(trending.rows.map((r) => [r.tool, r])), [trending.rows]);
+  const trendOrder = useMemo(() => {
+    const known = new Set(tools.map((x) => x.name));
+    const active = trending.rows.filter((r) => known.has(r.tool) && r.score > 0)
+      .sort((a, b) => b.score - a.score || a.tool.localeCompare(b.tool)).map((r) => r.tool);
+    const fill = tools.filter((x) => x.topRank !== undefined && !active.includes(x.name))
+      .sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99)).map((x) => x.name);
+    return [...active, ...fill].slice(0, 12);
+  }, [trending.rows]);
+
   const shown = useMemo(() => {
     const intent = interpretSearch(query);
     const list = tools.filter((x) =>
@@ -215,6 +235,7 @@ export default function App() {
       (price === 'all' || x.pricing === price) &&
       (!onlyFav || favs.includes(x.name)) &&
       (!onlyTop || x.topRank !== undefined) &&
+      (!onlyTrending || trendOrder.includes(x.name)) &&
       (!flags.uz || x.uz) && (!flags.noVpn || x.noVpn) && (!flags.localPay || x.localPay) &&
       (!query.trim() || matchesSearch(x, query, lang) ||
         (!intent.smart && t[x.category].toLowerCase().includes(query.trim().toLowerCase()))));
@@ -222,6 +243,7 @@ export default function App() {
       const cost = (tool: Tool) => tool.priceUSD ?? (tool.pricing !== 'paid' ? 0 : Number.POSITIVE_INFINITY);
       list.sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name));
     }
+    if (onlyTrending && sort === 'default' && !intent.alternative && !intent.cheap && intent.budget === undefined) list.sort((a, b) => trendOrder.indexOf(a.name) - trendOrder.indexOf(b.name));
     if (onlyTop && sort === 'default' && !intent.alternative && !intent.cheap && intent.budget === undefined) list.sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99));
     if (sort === 'rating') list.sort((a, b) => (ratingStats.get(b.name)?.avg ?? 0) - (ratingStats.get(a.name)?.avg ?? 0));
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
@@ -233,7 +255,13 @@ export default function App() {
       return aPrice - bPrice || a.name.localeCompare(b.name);
     });
     return list;
-  }, [query, cat, price, sort, onlyFav, onlyTop, favs, flags, ratingStats, lang, t]);
+  }, [query, cat, price, sort, onlyFav, onlyTop, onlyTrending, trendOrder, favs, flags, ratingStats, lang, t]);
+
+  // Draw a page of cards at a time; any change of filter or language starts again from the first page
+  const sig = [query, cat, price, sort, onlyFav, onlyTop, onlyTrending, flags.uz, flags.noVpn, flags.localPay, lang].join('|');
+  const visibleCount = pageState.sig === sig ? pageState.n : PAGE_SIZE;
+  const visible = shown.slice(0, visibleCount);
+  const compact = useMemo(() => new Intl.NumberFormat(locales[lang], { notation: 'compact' }), [lang]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
@@ -263,6 +291,8 @@ export default function App() {
     // Change the DOM synchronously so the view transition captures the new theme
     const apply = () => { root.classList.toggle('dark', next); flushSync(() => setDark(next)); };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
+    // A page-wide animation freezes weaker phones, so touch devices switch instantly
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) { apply(); return; }
     if (document.startViewTransition) { document.startViewTransition(apply); return; }
     root.classList.add('theme-anim');
     apply();
@@ -291,7 +321,7 @@ export default function App() {
           <h1 ref={heroTitleRef} className="hero-title max-w-2xl text-[clamp(1.8rem,5vw,3rem)] font-bold leading-tight tracking-tight">{t.title}</h1>
         </div>
         <p className="mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">{t.sub}</p>
-        <TopSpotlight tools={topTools} t={t} describe={describe} stats={stats} onOpen={setOpenTool} />
+        <TopSpotlight tools={topTools} t={t} describe={describe} stats={stats} onOpen={openToolDialog} />
         <div className="mt-4 flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:flex-wrap">
           <div className="relative block min-w-0 flex-1 sm:min-w-[14rem]">
             <label htmlFor="tool-search" className="sr-only">{t.search}</label>
@@ -306,9 +336,13 @@ export default function App() {
               </button>
             )}
           </div>
-          <button type="button" onClick={() => setOnlyTop((v) => !v)} aria-pressed={onlyTop}
+          <button type="button" onClick={() => { setOnlyTop((v) => !v); setOnlyTrending(false); }} aria-pressed={onlyTop}
             className={`glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium ${onlyTop ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`}>
             <Trophy size={16} className={onlyTop ? '' : 'text-amber-500'} />{t.topAI}
+          </button>
+          <button type="button" onClick={() => { setOnlyTrending((v) => !v); setOnlyTop(false); }} aria-pressed={onlyTrending}
+            className={`glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium ${onlyTrending ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`}>
+            <Flame size={16} className={onlyTrending ? '' : 'text-orange-500'} />{t.trending}
           </button>
           <button onClick={() => setWizard(true)} className="glass-active glass-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm text-white">
             <Sparkles size={16} />{t.findMine}
@@ -340,31 +374,45 @@ export default function App() {
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown.length} {t.count}</p>
         {onlyTop && <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300"><Trophy size={14} className="shrink-0 text-amber-500" />{t.topHint}</p>}
+        {onlyTrending && trending.status !== 'idle' && (
+          <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300" aria-live="polite">
+            <Flame size={14} className="shrink-0 text-orange-500" />
+            {trending.status === 'loading' ? '…' : trending.status === 'ready' && trending.rows.length > 0 ? t.trendingHint : t.trendingEmpty}
+          </p>
+        )}
       </div>
 
       {shown.length === 0 ? (
         <p className="glass mt-10 rounded-3xl p-8 text-center text-zinc-700 dark:text-zinc-300">{t.empty}</p>
       ) : (
+        <>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {shown.map((x) => {
+          {visible.map((x) => {
             const on = picked.includes(x.name);
             const s = ratingStats.get(x.name) ?? { avg: 0, count: 0 };
             const fav = favs.includes(x.name);
             return (
-              <li key={x.name} className={`glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
+              <li key={x.name} className={`card-lazy glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="flex items-center gap-2 text-lg font-semibold">
+                    {onlyTrending && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-orange-400/30 px-1.5 text-xs font-bold text-orange-900 dark:text-orange-200">#{trendOrder.indexOf(x.name) + 1}</span>}
                     {onlyTop && x.topRank !== undefined && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-400/30 px-1.5 text-xs font-bold text-amber-900 dark:text-amber-200" title={`Top ${x.topRank}`}>#{x.topRank}</span>}
                     {x.name}
                   </h2>
                   <div className="flex items-center gap-1">
                     <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
-                    <button onClick={() => toggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
+                    <button onClick={() => onToggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
                       <Heart size={18} className={fav ? 'fill-pink-500 text-pink-500' : 'text-zinc-500'} />
                     </button>
                   </div>
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
+                {onlyTrending && trendMap.get(x.name) && (
+                  <p className="mt-1 flex items-center gap-3 text-xs text-zinc-700 dark:text-zinc-300">
+                    <span className="inline-flex items-center gap-1" title={t.viewsLabel}><Eye size={13} />{compact.format(trendMap.get(x.name)?.views ?? 0)} {t.viewsLabel}</span>
+                    <span className="inline-flex items-center gap-1" title={t.savesLabel}><Heart size={13} />{compact.format(trendMap.get(x.name)?.saves ?? 0)} {t.savesLabel}</span>
+                  </p>
+                )}
                 <div className="mt-3 flex min-h-24 flex-1 items-center justify-between gap-4">
                   <p className="min-w-0 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
                   <ToolLogo tool={x} hue={(x.name.length * 29) % 360} className="h-16 w-16" />
@@ -380,7 +428,7 @@ export default function App() {
                     <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">{t.priceChecked}</p>
                   </div>
                 )}
-                <button onClick={() => setOpenTool(x.name)} aria-label={`${t.rate}: ${x.name}`}
+                <button onClick={() => openToolDialog(x.name)} aria-label={`${t.rate}: ${x.name}`}
                   className="glass glass-press mt-3 flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl px-4 py-2 text-sm">
                   <span className="inline-flex items-center gap-2">
                     <Stars value={s.avg} />
@@ -389,7 +437,7 @@ export default function App() {
                   <span className="inline-flex items-center gap-1.5 font-medium text-accent-700 dark:text-accent-300"><PenLine size={15} />{t.rate}</span>
                 </button>
                 <div className="mt-4 flex items-center justify-between">
-                  <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
+                  <a href={x.url} onClick={() => void trackView(x.name)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
                     {t.visit} <ExternalLink size={14} />
                   </a>
                   <button onClick={() => toggle(x.name)} aria-pressed={on}
@@ -401,6 +449,15 @@ export default function App() {
             );
           })}
         </ul>
+        {shown.length > visibleCount && (
+          <div className="mt-6 flex justify-center">
+            <button type="button" onClick={() => setPageState({ sig, n: visibleCount + PAGE_SIZE })}
+              className="glass glass-press min-h-12 rounded-full px-6 text-sm font-medium text-zinc-800 dark:text-zinc-100">
+              {t.showMore} ({shown.length - visibleCount})
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       <footer className="mt-12 space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
@@ -425,7 +482,7 @@ export default function App() {
       {compareOpen && chosen.length >= 2 && (
         <CompareDialog items={chosen} stats={stats} t={t} description={describe} escEnabled={!openTool}
           shareUrl={() => window.location.href} priceText={priceText}
-          onRemove={toggle} onReviews={(n) => setOpenTool(n)} onClose={() => setCompareOpen(false)} />
+          onRemove={toggle} onReviews={openToolDialog} onClose={() => setCompareOpen(false)} />
       )}
 
       {picked.length > 0 && (

@@ -38,3 +38,13 @@ The "Works without VPN" and "Local payment" filters appear on their own as soon 
 5. Ensure the GitHub Pages build has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured as build-time environment variables. Never put the Google Client Secret in the frontend or GitHub repository.
 
 The Google button links an existing anonymous session to Google where supported, preserving the user's existing review ownership.
+
+## Trending AI (most viewed and most saved)
+1. Run `supabase/trending.sql` in the Supabase SQL Editor (after `schema.sql`).
+2. Opening a tool or pressing the heart records one anonymous view/save per visitor. The ranking (`views + 3 x saves`, last 30 days) is computed by the `trending_tools()` function and returns totals only.
+3. Until the SQL is run, the Trending view falls back to the top picks and says so.
+
+## Performance notes
+- The Supabase library is a separate file, loaded when the browser is idle.
+- On phones and touch screens the small glass surfaces have no backdrop blur; only the header and overlays blur.
+- 24 cards are drawn at a time ("Show more"), off-screen cards are skipped by `content-visibility`.
