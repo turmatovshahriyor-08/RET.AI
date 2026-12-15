@@ -195,15 +195,52 @@ button, a, select { touch-action: manipulation; }
 /* Top AI spotlight: slides rotate in 3D, slowly, with a liquid blur */
 .spot-stage { perspective: 900px; }
 .spot-slide { grid-area: 1 / 1; transform-origin: 50% 100%; backface-visibility: hidden; }
-.spot-in { animation: spot-in 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.spot-out { animation: spot-out 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+.spot-in { animation: spot-in 1.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.spot-out { animation: spot-out 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+
+/* Spotlight: deeper liquid-glass depth, soft inner highlights and a subtle moving reflection */
+.spotlight-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(192, 132, 252, 0.18), transparent 58%),
+    linear-gradient(135deg, rgba(255,255,255,0.48), rgba(255,255,255,0.12) 55%, rgba(168,85,247,0.10));
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  border-color: rgba(255,255,255,0.58);
+  box-shadow: 0 18px 55px rgba(88,28,135,0.16), inset 0 1.5px 0 rgba(255,255,255,0.78), inset 0 -1px 0 rgba(255,255,255,0.16);
+}
+.spotlight-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 18%, rgba(255,255,255,0.20) 42%, transparent 62%);
+  transform: translateX(-110%);
+  animation: spotlight-sheen 7s ease-in-out 1.2s infinite;
+}
+.dark .spotlight-glass {
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(192,132,252,0.20), transparent 58%),
+    linear-gradient(135deg, rgba(255,255,255,0.11), rgba(255,255,255,0.035) 58%, rgba(168,85,247,0.12));
+  border-color: rgba(255,255,255,0.24);
+  box-shadow: 0 18px 55px rgba(0,0,0,0.42), inset 0 1.5px 0 rgba(255,255,255,0.30), inset 0 -1px 0 rgba(255,255,255,0.06);
+}
+@keyframes spotlight-sheen {
+  0%, 68%, 100% { transform: translateX(-110%); }
+  88% { transform: translateX(110%); }
+}
 @keyframes spot-in {
-  from { opacity: 0; transform: translateY(18px) rotateX(-24deg) scale(0.96); filter: blur(10px); }
-  to   { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateX(46px) scale(0.985); filter: blur(9px); }
+  72% { opacity: 1; transform: translateX(-3px) scale(1.003); filter: blur(0.5px); }
+  to   { opacity: 1; transform: translateX(0) scale(1); filter: none; }
 }
 @keyframes spot-out {
-  from { opacity: 1; transform: none; filter: none; }
-  to   { opacity: 0; transform: translateY(-18px) rotateX(24deg) scale(0.96); filter: blur(10px); }
+  from { opacity: 1; transform: translateX(0) scale(1); filter: none; }
+  to   { opacity: 0; transform: translateX(-42px) scale(0.985); filter: blur(8px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .spot-in, .spot-out { animation: none !important; }
@@ -263,8 +300,8 @@ button, a, select { touch-action: manipulation; }
 }
 @keyframes liquid-in-lite { from { opacity: 0; transform: translateY(var(--pop-y)) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes liquid-out-lite { to { opacity: 0; transform: translateY(var(--pop-y)) scale(0.96); } }
-@keyframes spot-in-lite { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes spot-out-lite { from { opacity: 1; } to { opacity: 0; transform: translateY(-12px); } }
+@keyframes spot-in-lite { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes spot-out-lite { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-30px); } }
 
 /* Cards below the fold are not laid out or painted until they get close */
 .card-lazy { content-visibility: auto; contain-intrinsic-size: auto 300px; }
