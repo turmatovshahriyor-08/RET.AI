@@ -4,8 +4,8 @@ import { fmtUsd, type Tool } from './data';
 import { Stars } from './Reviews';
 import { ToolLogo } from './ToolLogo';
 
-const INTERVAL = 4500; // slow on purpose
-const LEAVE_MS = 900;
+const INTERVAL = 5200; // a little more breathing room between slides
+const LEAVE_MS = 1300;
 const NEAR_PX = 110; // rotation stops when the pointer gets this close to the card
 
 function useReducedMotion() {
@@ -145,7 +145,7 @@ export function TopSpotlight({ tools, t, describe, stats, onOpen }: Props) {
 
   return (
     <section ref={sectionRef} aria-roledescription="carousel" aria-label={t.spotlight}
-      className="glass mt-6 w-full max-w-2xl rounded-3xl p-4 sm:mt-8 sm:p-5"
+      className="glass glass-strong spotlight-glass mt-6 w-full max-w-2xl rounded-3xl p-4 sm:mt-8 sm:p-5"
       onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}
       onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
       <div className="spot-stage grid overflow-hidden" aria-live="off">
