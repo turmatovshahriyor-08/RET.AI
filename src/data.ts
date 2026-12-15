@@ -17,8 +17,10 @@ export interface Tool {
   plans?: Plan[];
   /** Month the plan prices were last checked, e.g. '2026-12' */
   priceChecked?: string;
-  /** Position in the top 10 by monthly web visits (Semrush, Oct 2026) */
+  /** Position in the top 10 by monthly web visits worldwide (Semrush, Oct 2026) */
   topRank?: number;
+  /** Share of worldwide AI chatbot web visits, percent (Similarweb, Nov 2026) */
+  webShare?: number;
   /** Understands Uzbek text (quality varies) */
   uz?: boolean;
   /** Fill in only after checking yourself; the filter chip appears once any tool has the flag */
@@ -33,7 +35,7 @@ export const slugify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/
 export const tools: Tool[] = [
   { name: 'Mistral Le Chat', category: 'chat', pricing: 'freemium', desc: 'Chat assistant from Mistral AI for writing, research and everyday tasks.', url: 'https://chat.mistral.ai/' },
   { name: 'Qwen Chat', category: 'chat', pricing: 'free', desc: 'Alibaba Qwen assistant for chat, reasoning, coding and multimodal tasks.', url: 'https://chat.qwen.ai/' },
-  { name: 'Grok', category: 'chat', pricing: 'freemium', desc: 'Conversational assistant from xAI with search and reasoning features.', url: 'https://grok.com/', priceUSD: 8, plans: [{ name: 'Plus', usd: 8 }, { name: 'Premium', usd: 30 }, { name: 'Super', usd: 100 }, { name: 'Ultra', usd: 200 }], priceChecked: '2026-12', topRank: 7 },
+  { name: 'Grok', category: 'chat', pricing: 'freemium', desc: 'Conversational assistant from xAI with search and reasoning features.', url: 'https://grok.com/', priceUSD: 8, plans: [{ name: 'Plus', usd: 8 }, { name: 'Premium', usd: 30 }, { name: 'Super', usd: 100 }, { name: 'Ultra', usd: 200 }], priceChecked: '2026-12', topRank: 7, webShare: 1.8 },
   { name: 'Google AI Studio', category: 'coding', pricing: 'free', desc: 'Prototype with Gemini models and build applications using the Gemini API.', url: 'https://aistudio.google.com/' },
   { name: 'Bolt.new', category: 'coding', pricing: 'freemium', desc: 'Build and preview full-stack web applications from prompts in the browser.', url: 'https://bolt.new/' },
   { name: 'Cline', category: 'coding', pricing: 'free', desc: 'Open-source coding agent that can edit files and run development tools in your editor.', url: 'https://cline.bot/', openSource: true },
@@ -47,12 +49,12 @@ export const tools: Tool[] = [
   { name: 'Zapier', category: 'productivity', pricing: 'freemium', desc: 'Automate tasks between apps and connect AI-powered workflows.', url: 'https://zapier.com/' , priceUSD: 19.99 },
   { name: 'DeepL', category: 'productivity', pricing: 'freemium', desc: 'Translate text and documents and improve writing with AI assistance.', url: 'https://www.deepl.com/translator', topRank: 8, priceUSD: 8.74, plans: [{ name: 'Individual (yearly)', usd: 8.74 }, { name: 'Team (yearly)', usd: 28.74 }, { name: 'Business (yearly)', usd: 57.49 }], priceChecked: '2026-12' },
 
-  { name: 'ChatGPT', category: 'chat', pricing: 'freemium', desc: 'General-purpose assistant for writing, analysis and questions.', url: 'https://chatgpt.com', uz: true, priceUSD: 20, plans: [{ name: 'Plus', usd: 20 }, { name: 'Pro 100', usd: 100 }, { name: 'Pro 200', usd: 200 }, { name: 'Pro 500', usd: 500 }], priceChecked: '2026-12', topRank: 1 },
-  { name: 'Claude', category: 'chat', pricing: 'freemium', desc: 'Assistant for long documents, writing, coding and research.', url: 'https://claude.ai', uz: true, priceUSD: 20, plans: [{ name: 'Pro', usd: 20 }, { name: 'Max', usd: 100 }, { name: 'Ultra', usd: 200 }], priceChecked: '2026-12', topRank: 3 },
-  { name: 'Gemini', category: 'chat', pricing: 'freemium', desc: 'Google\'s assistant, connected to Search, Docs and Gmail.', url: 'https://gemini.google.com', uz: true, priceUSD: 4.99, plans: [{ name: 'AI Plus', usd: 4.99 }, { name: 'AI Pro', usd: 19.99 }, { name: 'AI Ultra', usd: 99.99 }, { name: 'Ultra 20x', usd: 199.99 }], priceChecked: '2026-12', topRank: 2 },
+  { name: 'ChatGPT', category: 'chat', pricing: 'freemium', desc: 'General-purpose assistant for writing, analysis and questions.', url: 'https://chatgpt.com', uz: true, priceUSD: 20, plans: [{ name: 'Plus', usd: 20 }, { name: 'Pro 100', usd: 100 }, { name: 'Pro 200', usd: 200 }, { name: 'Pro 500', usd: 500 }], priceChecked: '2026-12', topRank: 1, webShare: 55.6 },
+  { name: 'Claude', category: 'chat', pricing: 'freemium', desc: 'Assistant for long documents, writing, coding and research.', url: 'https://claude.ai', uz: true, priceUSD: 20, plans: [{ name: 'Pro', usd: 20 }, { name: 'Max', usd: 100 }, { name: 'Ultra', usd: 200 }], priceChecked: '2026-12', topRank: 3, webShare: 13.2 },
+  { name: 'Gemini', category: 'chat', pricing: 'freemium', desc: 'Google\'s assistant, connected to Search, Docs and Gmail.', url: 'https://gemini.google.com', uz: true, priceUSD: 4.99, plans: [{ name: 'AI Plus', usd: 4.99 }, { name: 'AI Pro', usd: 19.99 }, { name: 'AI Ultra', usd: 99.99 }, { name: 'Ultra 20x', usd: 199.99 }], priceChecked: '2026-12', topRank: 2, webShare: 23.6 },
   { name: 'Microsoft Copilot', category: 'chat', pricing: 'freemium', desc: 'Assistant built into Windows, Edge and Microsoft 365.', url: 'https://copilot.microsoft.com', uz: true },
   { name: 'Perplexity', category: 'chat', pricing: 'freemium', desc: 'Answer engine that cites its web sources.', url: 'https://www.perplexity.ai', priceUSD: 20, plans: [{ name: 'Pro', usd: 20 }, { name: 'Max', usd: 200 }], priceChecked: '2026-12', topRank: 10 },
-  { name: 'DeepSeek', category: 'chat', pricing: 'free', desc: 'Chat assistant with openly released model weights.', url: 'https://www.deepseek.com', openSource: true, topRank: 5 },
+  { name: 'DeepSeek', category: 'chat', pricing: 'free', desc: 'Chat assistant with openly released model weights.', url: 'https://www.deepseek.com', openSource: true, topRank: 5, webShare: 3.3 },
   { name: 'Midjourney', category: 'image', pricing: 'paid', desc: 'Text-to-image generator known for artistic output.', url: 'https://www.midjourney.com', priceUSD: 10, plans: [{ name: 'Basic', usd: 10 }, { name: 'Standard', usd: 30 }, { name: 'Pro', usd: 60 }, { name: 'Mega', usd: 120 }], priceChecked: '2026-12' },
   { name: 'Stable Diffusion', category: 'image', pricing: 'free', desc: 'Open image models you can run on your own computer.', url: 'https://stability.ai', openSource: true },
   { name: 'Adobe Firefly', category: 'image', pricing: 'freemium', desc: 'Image generation and editing inside Adobe\'s creative apps.', url: 'https://firefly.adobe.com' },
@@ -168,10 +170,11 @@ export const ui: Record<Lang, Record<string, string>> = {
     compareNow: 'Compare', copyLink: 'Copy link', copied: 'Copied', whatItDoes: 'What it does', openSource: 'Open source', yes: 'Yes', no: 'No', topRated: 'Top rated', bestPrice: 'Best price', reviewsCount: 'reviews', removeFromCompare: 'Remove from comparison', selected: 'selected',
     sort: 'Sort', sortDefault: 'Featured', sortRating: 'Top rated', sortName: 'Name A–Z', sortPrice: 'Price', favorites: 'Favorites', saveFav: 'Save to favorites', unsave: 'Remove from favorites', uz: 'Understands Uzbek', noVpn: 'Works without VPN', localPay: 'Local payment', findMine: 'Which tool fits me?', wizBudget: 'Your budget', wizFree: 'Free only', wizPaid: 'Paid plans are fine', wizUz: 'Do you need Uzbek language?', wizYes: 'Yes', wizNo: 'Not needed', wizGoal: 'What do you want to do?', wizResults: 'Suggested for you', wizNone: 'No match. Try another goal or budget.', restart: 'Start over', suggest: 'Suggest a tool', priceNote: 'Prices are approximate starting monthly plans and change often. Check each site before paying.', from: 'from', perMonth: '/mo', cur: 'UZS', shareTg: 'Telegram', startPrice: 'Starting price', none: '–', github: 'Source on GitHub', loginGoogle: 'Continue with Google', logout: 'Sign out', loginBusy: 'Please wait…', loginUnavailable: 'Google login needs Supabase setup', authError: 'Could not sign in. Please try again.',
     clearSearch: 'Clear search',
-    topAI: 'Top AI', topHint: 'Top 10 most visited AI tools in our catalog (Semrush, Oct 2026).', plans: 'Plans & prices', priceChecked: 'Prices checked Dec 2026 (USD, US list prices)', priceApprox: 'approx.',
+    topAI: 'Top AI', plans: 'Plans & prices', priceChecked: 'Prices checked Dec 2026 (USD, US list prices)', priceApprox: 'approx.',
     spotlight: 'Top AI spotlight', pauseRotation: 'Pause rotation', playRotation: 'Resume rotation',
     toTop: 'Back to top',
-    trending: 'Trending AI', trendingHint: 'Most viewed and most saved by RETint visitors in the last 30 days.', trendingEmpty: 'Live view and save counts are not available yet, so this shows the top picks.', showMore: 'Show more', viewsLabel: 'views', savesLabel: 'saves',
+   
+    trending: 'Trending AI', trendingHint: 'Places 1–10 by RETint visitors’ reviews: average rating, weighted by the number of reviews.', trendingNone: 'No reviews yet. Rate a tool and it will appear here.', trendingLocal: 'Shared reviews are not connected, so only reviews saved on this device count.', trendingPlaces: 'places filled', showMore: 'Show more', topHint: 'Top 10 most visited AI tools worldwide (Semrush, Oct 2026). Chatbot shares: Similarweb, Nov 2026.', webShare: 'of worldwide AI chatbot web visits',
   },
   ru: {
     title: 'Найдите подходящий ИИ-инструмент', sub: 'Просматривайте, фильтруйте и сравнивайте ИИ-инструменты под вашу задачу.',
@@ -184,10 +187,11 @@ export const ui: Record<Lang, Record<string, string>> = {
     compareNow: 'Сравнить', copyLink: 'Копировать ссылку', copied: 'Скопировано', whatItDoes: 'Что делает', openSource: 'Открытый код', yes: 'Да', no: 'Нет', topRated: 'Лучший рейтинг', bestPrice: 'Лучшая цена', reviewsCount: 'отзывов', removeFromCompare: 'Убрать из сравнения', selected: 'выбрано',
     sort: 'Сортировка', sortDefault: 'Рекомендуемые', sortRating: 'По рейтингу', sortName: 'По названию', sortPrice: 'По цене', favorites: 'Избранное', saveFav: 'В избранное', unsave: 'Убрать из избранного', uz: 'Понимает узбекский', noVpn: 'Работает без VPN', localPay: 'Местная оплата', findMine: 'Что мне подойдёт?', wizBudget: 'Ваш бюджет', wizFree: 'Только бесплатные', wizPaid: 'Платные тоже подойдут', wizUz: 'Нужен узбекский язык?', wizYes: 'Да', wizNo: 'Не нужен', wizGoal: 'Что вы хотите сделать?', wizResults: 'Рекомендуем вам', wizNone: 'Ничего не найдено. Измените цель или бюджет.', restart: 'Заново', suggest: 'Предложить инструмент', priceNote: 'Цены приблизительные (старт в месяц) и часто меняются. Проверяйте на сайте.', from: 'от', perMonth: '/мес', cur: 'сум', shareTg: 'Telegram', startPrice: 'Цена от', none: '–', github: 'Исходный код на GitHub', loginGoogle: 'Войти через Google', logout: 'Выйти', loginBusy: 'Подождите…', loginUnavailable: 'Для входа через Google настройте Supabase', authError: 'Не удалось войти. Попробуйте ещё раз.',
     clearSearch: 'Очистить поиск',
-    topAI: 'Топ ИИ', topHint: 'Топ-10 самых посещаемых ИИ-инструментов каталога (Semrush, окт. 2026).', plans: 'Тарифы и цены', priceChecked: 'Цены проверены в дек. 2026 (USD, цены для США)', priceApprox: 'прибл.',
+    topAI: 'Топ ИИ', plans: 'Тарифы и цены', priceChecked: 'Цены проверены в дек. 2026 (USD, цены для США)', priceApprox: 'прибл.',
     spotlight: 'Витрина топ ИИ', pauseRotation: 'Остановить смену', playRotation: 'Продолжить смену',
     toTop: 'Наверх',
-    trending: 'Тренды ИИ', trendingHint: 'Самые просматриваемые и сохраняемые инструменты среди посетителей RETint за последние 30 дней.', trendingEmpty: 'Данные о просмотрах и сохранениях пока недоступны, поэтому показан топ.', showMore: 'Показать ещё', viewsLabel: 'просмотров', savesLabel: 'сохранений',
+   
+    trending: 'Тренды ИИ', trendingHint: 'Места 1–10 по отзывам посетителей RETint: средняя оценка с учётом количества отзывов.', trendingNone: 'Отзывов пока нет. Оцените инструмент, и он появится здесь.', trendingLocal: 'Общие отзывы не подключены, поэтому учитываются только отзывы, сохранённые на этом устройстве.', trendingPlaces: 'мест заполнено', showMore: 'Показать ещё', topHint: 'Топ-10 самых посещаемых ИИ-инструментов в мире (Semrush, окт. 2026). Доли чат-ботов: Similarweb, нояб. 2026.', webShare: 'мировых визитов на ИИ-чат-боты',
   },
   uz: {
     title: "Mos sun'iy intellekt vositasini toping", sub: "Vazifangizga qarab AI vositalarini ko'ring, saralang va solishtiring.",
@@ -200,9 +204,10 @@ export const ui: Record<Lang, Record<string, string>> = {
     compareNow: 'Solishtirish', copyLink: 'Havolani nusxalash', copied: 'Nusxalandi', whatItDoes: 'Nima qiladi', openSource: 'Ochiq kodli', yes: 'Ha', no: "Yo'q", topRated: 'Eng yuqori baho', bestPrice: 'Eng qulay narx', reviewsCount: 'sharh', removeFromCompare: "Solishtirishdan olib tashlash", selected: 'tanlandi',
     sort: 'Saralash', sortDefault: 'Tavsiya etilgan', sortRating: 'Reyting bo\'yicha', sortName: 'Nom bo\'yicha', sortPrice: 'Narx bo\'yicha', favorites: 'Sevimlilar', saveFav: 'Sevimlilarga qo\'shish', unsave: 'Sevimlilardan olib tashlash', uz: 'O\'zbekchani tushunadi', noVpn: 'VPN\'siz ishlaydi', localPay: 'Mahalliy to\'lov', findMine: 'Menga qaysi biri mos?', wizBudget: 'Byudjetingiz', wizFree: 'Faqat bepul', wizPaid: 'Pullik ham bo\'ladi', wizUz: 'O\'zbek tili kerakmi?', wizYes: 'Ha', wizNo: 'Shart emas', wizGoal: 'Nima qilmoqchisiz?', wizResults: 'Sizga tavsiya', wizNone: 'Topilmadi. Boshqa maqsad yoki byudjet tanlang.', restart: 'Qaytadan', suggest: 'Vosita taklif qilish', priceNote: 'Narxlar taxminiy (oylik boshlang\'ich tarif) va tez-tez o\'zgaradi. To\'lashdan oldin saytdan tekshiring.', from: 'dan', perMonth: '/oy', cur: 'so\'m', shareTg: 'Telegram', startPrice: 'Boshlang\'ich narx', none: '–', github: 'GitHub\'dagi kod', loginGoogle: 'Google orqali kirish', logout: 'Chiqish', loginBusy: 'Kuting…', loginUnavailable: 'Google orqali kirish uchun Supabase sozlanishi kerak', authError: 'Kirish amalga oshmadi. Qayta urinib ko‘ring.',
     clearSearch: 'Qidiruvni tozalash',
-    topAI: 'Top AI', topHint: "Katalogdagi eng ko'p tashrif buyurilgan 10 ta AI vosita (Semrush, 2026-oktyabr).", plans: 'Tariflar va narxlar', priceChecked: "Narxlar 2026-dekabrda tekshirilgan (USD, AQSH narxlari)", priceApprox: 'taxminiy',
+    topAI: 'Top AI', plans: 'Tariflar va narxlar', priceChecked: "Narxlar 2026-dekabrda tekshirilgan (USD, AQSH narxlari)", priceApprox: 'taxminiy',
     spotlight: 'Top AI vitrinasi', pauseRotation: "Almashishni to'xtatish", playRotation: 'Almashishni davom ettirish',
     toTop: 'Tepaga qaytish',
-    trending: 'Trending AI', trendingHint: "RETint tashrifchilari so'nggi 30 kunda eng ko'p ko'rgan va saqlagan AI vositalari.", trendingEmpty: "Ko'rish va saqlash statistikasi hali mavjud emas, shuning uchun top tanlov ko'rsatilmoqda.", showMore: "Ko'proq ko'rsatish", viewsLabel: "ko'rish", savesLabel: 'saqlash',
+   
+    trending: 'Trending AI', trendingHint: "RETint tashrifchilari sharhlari bo'yicha 1–10 o'rinlar: o'rtacha baho, sharhlar soniga ko'ra hisoblanadi.", trendingNone: "Hali sharh yo'q. Biror vositani baholang, u shu yerda paydo bo'ladi.", trendingLocal: "Umumiy sharhlar ulanmagan, shuning uchun faqat shu qurilmada saqlangan sharhlar hisoblanadi.", trendingPlaces: "o'rin to'ldirilgan", showMore: "Ko'proq ko'rsatish", topHint: "Dunyo bo'yicha eng ko'p tashrif buyurilgan 10 ta AI vosita (Semrush, 2026-oktyabr). Chatbotlar ulushi: Similarweb, 2026-noyabr.", webShare: "dunyo AI chatbot veb-tashriflaridan",
   },
 };

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine, Trophy, Flame, Eye } from 'lucide-react';
+import { Search, ExternalLink, Check, X, Heart, Sparkles, PenLine, Trophy, Flame, Globe } from 'lucide-react';
 import { tools, ui, slugify, fmtUsd, type Category, type Pricing, type Lang, type Tool } from './data';
 import { useReviews } from './useReviews';
 import { useRate } from './rate';
@@ -13,10 +13,14 @@ import { AuthControls } from './AuthControls';
 import { TopSpotlight } from './TopSpotlight';
 import { SortMenu } from './SortMenu';
 import { ToolLogo } from './ToolLogo';
-import { useTrending, trackView, trackSave } from './trending';
 
 const cats: Category[] = ['chat', 'image', 'coding', 'video', 'audio', 'productivity', 'writing', 'research', 'design', 'marketing', 'education', 'automation', 'data', 'translation', 'cybersecurity', 'presentation', '3d', 'business'];
 const prices: Pricing[] = ['free', 'freemium', 'paid'];
+const rankStyle = (n: number) =>
+  n === 1 ? 'bg-amber-400/40 text-amber-900 dark:text-amber-200'
+  : n === 2 ? 'bg-zinc-300/70 text-zinc-800 dark:bg-zinc-400/30 dark:text-zinc-100'
+  : n === 3 ? 'bg-orange-400/40 text-orange-900 dark:text-orange-200'
+  : 'bg-white/60 text-zinc-800 dark:bg-white/10 dark:text-zinc-100';
 const priceRank = { free: 0, freemium: 1, paid: 2 } as const;
 const langs: Lang[] = ['en', 'ru', 'uz'];
 const locales: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
@@ -134,11 +138,7 @@ export default function App() {
   const [wizard, setWizard] = useState(false);
   const { reviews, save, remove, stats, shared, loading: reviewsLoading } = useReviews();
   const { favs, toggle: toggleFav } = useFavorites();
-  const trending = useTrending(onlyTrending);
-
-  const openToolDialog = (name: string) => { setOpenTool(name); void trackView(name); };
-  const onToggleFav = (name: string) => { const saved = !favs.includes(name); toggleFav(name); void trackSave(name, saved); };
-  useEffect(() => { const n = toolFromPath(); if (n) void trackView(n); }, []);
+  const openToolDialog = (name: string) => setOpenTool(name);
   const rate = useRate();
   const t = ui[lang];
   const describe = (tool: Tool) => getToolDescription(tool, lang);
@@ -217,16 +217,20 @@ export default function App() {
     uz: tools.some((x) => x.uz), noVpn: tools.some((x) => x.noVpn), localPay: tools.some((x) => x.localPay),
   }), []);
 
-  // Trending: tools with live activity first (views + 3 x saves); top picks fill the rest so the view is never empty
-  const trendMap = useMemo(() => new Map(trending.rows.map((r) => [r.tool, r])), [trending.rows]);
+  // Trending AI: places 1-10 from RETint's own reviews. Average rating, pulled toward the overall mean for tools with
+  // few reviews (weight of 3 reviews), so one lucky 5-star cannot beat a tool that many people rated highly.
   const trendOrder = useMemo(() => {
-    const known = new Set(tools.map((x) => x.name));
-    const active = trending.rows.filter((r) => known.has(r.tool) && r.score > 0)
-      .sort((a, b) => b.score - a.score || a.tool.localeCompare(b.tool)).map((r) => r.tool);
-    const fill = tools.filter((x) => x.topRank !== undefined && !active.includes(x.name))
-      .sort((a, b) => (a.topRank ?? 99) - (b.topRank ?? 99)).map((x) => x.name);
-    return [...active, ...fill].slice(0, 12);
-  }, [trending.rows]);
+    const rated = tools.map((x) => ({ name: x.name, ...(ratingStats.get(x.name) ?? { avg: 0, count: 0 }) })).filter((e) => e.count > 0);
+    if (!rated.length) return [];
+    const total = rated.reduce((sum, e) => sum + e.count, 0);
+    const mean = rated.reduce((sum, e) => sum + e.avg * e.count, 0) / total;
+    const WEIGHT = 3;
+    return rated
+      .map((e) => ({ ...e, score: (e.avg * e.count + mean * WEIGHT) / (e.count + WEIGHT) }))
+      .sort((a, b) => b.score - a.score || b.count - a.count || b.avg - a.avg || a.name.localeCompare(b.name))
+      .slice(0, 10)
+      .map((e) => e.name);
+  }, [ratingStats]);
 
   const shown = useMemo(() => {
     const intent = interpretSearch(query);
@@ -261,7 +265,6 @@ export default function App() {
   const sig = [query, cat, price, sort, onlyFav, onlyTop, onlyTrending, flags.uz, flags.noVpn, flags.localPay, lang].join('|');
   const visibleCount = pageState.sig === sig ? pageState.n : PAGE_SIZE;
   const visible = shown.slice(0, visibleCount);
-  const compact = useMemo(() => new Intl.NumberFormat(locales[lang], { notation: 'compact' }), [lang]);
 
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : p.length < MAX_COMPARE ? [...p, name] : p));
@@ -374,16 +377,17 @@ export default function App() {
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown.length} {t.count}</p>
         {onlyTop && <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300"><Trophy size={14} className="shrink-0 text-amber-500" />{t.topHint}</p>}
-        {onlyTrending && trending.status !== 'idle' && (
-          <p className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300" aria-live="polite">
+        {onlyTrending && (
+          <p className="glass inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300" aria-live="polite">
             <Flame size={14} className="shrink-0 text-orange-500" />
-            {trending.status === 'loading' ? '…' : trending.status === 'ready' && trending.rows.length > 0 ? t.trendingHint : t.trendingEmpty}
+            {trendOrder.length > 0 && <span>{t.trendingHint} <b className="font-semibold">{trendOrder.length}/10 {t.trendingPlaces}</b></span>}
+            {!shared && <span>{t.trendingLocal}</span>}
           </p>
         )}
       </div>
 
       {shown.length === 0 ? (
-        <p className="glass mt-10 rounded-3xl p-8 text-center text-zinc-700 dark:text-zinc-300">{t.empty}</p>
+        <p className="glass mt-10 rounded-3xl p-8 text-center text-zinc-700 dark:text-zinc-300">{onlyTrending && trendOrder.length === 0 ? t.trendingNone : t.empty}</p>
       ) : (
         <>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
@@ -395,23 +399,20 @@ export default function App() {
               <li key={x.name} className={`card-lazy glass flex flex-col rounded-3xl p-5 ${on ? 'ring-2 ring-accent-400' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="flex items-center gap-2 text-lg font-semibold">
-                    {onlyTrending && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-orange-400/30 px-1.5 text-xs font-bold text-orange-900 dark:text-orange-200">#{trendOrder.indexOf(x.name) + 1}</span>}
+                    {onlyTrending && <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-bold ${rankStyle(trendOrder.indexOf(x.name) + 1)}`} title={`#${trendOrder.indexOf(x.name) + 1}`}>#{trendOrder.indexOf(x.name) + 1}</span>}
                     {onlyTop && x.topRank !== undefined && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-amber-400/30 px-1.5 text-xs font-bold text-amber-900 dark:text-amber-200" title={`Top ${x.topRank}`}>#{x.topRank}</span>}
                     {x.name}
                   </h2>
                   <div className="flex items-center gap-1">
                     <span className="rounded-full bg-white/50 px-2.5 py-0.5 text-xs text-accent-800 dark:bg-white/10 dark:text-accent-200">{t[x.pricing]}</span>
-                    <button onClick={() => onToggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
+                    <button onClick={() => toggleFav(x.name)} aria-pressed={fav} aria-label={`${fav ? t.unsave : t.saveFav}: ${x.name}`} className="glass-press rounded-full p-1">
                       <Heart size={18} className={fav ? 'fill-pink-500 text-pink-500' : 'text-zinc-500'} />
                     </button>
                   </div>
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t[x.category]}{x.uz ? ` · ${t.uz}` : ''}</p>
-                {onlyTrending && trendMap.get(x.name) && (
-                  <p className="mt-1 flex items-center gap-3 text-xs text-zinc-700 dark:text-zinc-300">
-                    <span className="inline-flex items-center gap-1" title={t.viewsLabel}><Eye size={13} />{compact.format(trendMap.get(x.name)?.views ?? 0)} {t.viewsLabel}</span>
-                    <span className="inline-flex items-center gap-1" title={t.savesLabel}><Heart size={13} />{compact.format(trendMap.get(x.name)?.saves ?? 0)} {t.savesLabel}</span>
-                  </p>
+                {onlyTop && x.webShare !== undefined && (
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300"><Globe size={13} className="shrink-0" /><b className="font-semibold">{x.webShare}%</b> {t.webShare}</p>
                 )}
                 <div className="mt-3 flex min-h-24 flex-1 items-center justify-between gap-4">
                   <p className="min-w-0 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{describe(x)}</p>
@@ -437,7 +438,7 @@ export default function App() {
                   <span className="inline-flex items-center gap-1.5 font-medium text-accent-700 dark:text-accent-300"><PenLine size={15} />{t.rate}</span>
                 </button>
                 <div className="mt-4 flex items-center justify-between">
-                  <a href={x.url} onClick={() => void trackView(x.name)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
+                  <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
                     {t.visit} <ExternalLink size={14} />
                   </a>
                   <button onClick={() => toggle(x.name)} aria-pressed={on}

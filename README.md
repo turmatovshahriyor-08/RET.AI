@@ -39,10 +39,9 @@ The "Works without VPN" and "Local payment" filters appear on their own as soon 
 
 The Google button links an existing anonymous session to Google where supported, preserving the user's existing review ownership.
 
-## Trending AI (most viewed and most saved)
-1. Run `supabase/trending.sql` in the Supabase SQL Editor (after `schema.sql`).
-2. Opening a tool or pressing the heart records one anonymous view/save per visitor. The ranking (`views + 3 x saves`, last 30 days) is computed by the `trending_tools()` function and returns totals only.
-3. Until the SQL is run, the Trending view falls back to the top picks and says so.
+## Top AI and Trending AI
+- **Top AI**: the 10 most visited AI tools worldwide (Semrush, Oct 2026). Chatbot shares come from Similarweb (Nov 2026); both are set by hand in `src/data.ts` (`topRank`, `webShare`).
+- **Trending AI**: places 1-10 from RETint visitors' own reviews. Score = average rating pulled toward the overall mean (weight of 3 reviews). It uses the shared reviews table, so no extra setup.
 
 ## Performance notes
 - The Supabase library is a separate file, loaded when the browser is idle.
