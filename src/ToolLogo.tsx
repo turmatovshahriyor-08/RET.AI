@@ -11,7 +11,7 @@ function logoUrl(toolUrl: string, size = 128): string | null {
   }
 }
 
-/** Compact, consistent logo tile that matches RET.AI's glass-card design. */
+/** Compact, consistent logo tile that matches fitAI's glass-card design. */
 export function ToolLogo({ tool, hue, className = 'h-14 w-14' }: { tool: Tool; hue: number; className?: string }) {
   const [failed, setFailed] = useState(false);
   const src = logoUrl(tool.url);
