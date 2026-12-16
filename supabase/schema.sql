@@ -1,4 +1,4 @@
--- Shared reviews for RET.AI. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
+-- Shared reviews for fitAI. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Also enable: Authentication -> Sign In / Providers -> "Allow anonymous sign-ins".
 
 create table if not exists public.reviews (
