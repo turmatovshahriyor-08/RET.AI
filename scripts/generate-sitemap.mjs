@@ -20,8 +20,8 @@ const template = readFileSync('dist/index.html', 'utf8');
 for (const t of found) {
   const slug = slugify(t.name);
   const url = `${site}tool/${slug}/`;
-  const title = esc(`${t.name} — reviews, pricing & alternatives | RETint`);
-  const desc = esc(`${t.name}: ${t.desc} See ratings, pricing and compare it with other AI tools on RETint.`);
+  const title = esc(`${t.name} — reviews, pricing & alternatives | fitAI`);
+  const desc = esc(`${t.name}: ${t.desc} See ratings, pricing and compare it with other AI tools on fitAI.`);
   const page = template
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/(<meta name="description" content=")[^"]*(")/, `$1${desc}$2`)
