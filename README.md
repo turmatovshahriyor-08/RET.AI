@@ -1,4 +1,4 @@
-# RETint (RET.AI)
+# fitAI
 
 Catalog to discover, compare and review 81 AI tools across 18 categories. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Interface and tool descriptions: English, Russian and Uzbek.
 
@@ -41,7 +41,7 @@ The Google button links an existing anonymous session to Google where supported,
 
 ## Top AI and Trending AI
 - **Top AI**: the 10 most visited AI tools worldwide (Semrush, Oct 2026). Chatbot shares come from Similarweb (Nov 2026); both are set by hand in `src/data.ts` (`topRank`, `webShare`).
-- **Trending AI**: places 1-10 from RETint visitors' own reviews. Score = average rating pulled toward the overall mean (weight of 3 reviews). It uses the shared reviews table, so no extra setup.
+- **Trending AI**: places 1-10 from fitAI visitors' own reviews. Score = average rating pulled toward the overall mean (weight of 3 reviews). It uses the shared reviews table, so no extra setup.
 
 ## Performance notes
 - The Supabase library is a separate file, loaded when the browser is idle.
