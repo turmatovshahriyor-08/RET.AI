@@ -1,5 +1,5 @@
 // Network-first with cache fallback, so the app opens offline after the first visit.
-const CACHE = 'retint-v1';
+const CACHE = 'fitai-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
