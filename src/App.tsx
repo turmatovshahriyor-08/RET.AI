@@ -217,7 +217,7 @@ export default function App() {
     uz: tools.some((x) => x.uz), noVpn: tools.some((x) => x.noVpn), localPay: tools.some((x) => x.localPay),
   }), []);
 
-  // Trending AI: places 1-10 from RETint's own reviews. Average rating, pulled toward the overall mean for tools with
+  // Trending AI: places 1-10 from fitAI's own reviews. Average rating, pulled toward the overall mean for tools with
   // few reviews (weight of 3 reviews), so one lucky 5-star cannot beat a tool that many people rated highly.
   const trendOrder = useMemo(() => {
     const rated = tools.map((x) => ({ name: x.name, ...(ratingStats.get(x.name) ?? { avg: 0, count: 0 }) })).filter((e) => e.count > 0);
