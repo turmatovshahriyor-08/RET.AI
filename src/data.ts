@@ -174,7 +174,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     spotlight: 'Top AI spotlight', pauseRotation: 'Pause rotation', playRotation: 'Resume rotation',
     toTop: 'Back to top',
    
-    trending: 'Trending AI', trendingHint: 'Places 1–10 by RETint visitors’ reviews: average rating, weighted by the number of reviews.', trendingNone: 'No reviews yet. Rate a tool and it will appear here.', trendingLocal: 'Shared reviews are not connected, so only reviews saved on this device count.', trendingPlaces: 'places filled', showMore: 'Show more', topHint: 'Top 10 most visited AI tools worldwide (Semrush, Oct 2026). Chatbot shares: Similarweb, Nov 2026.', webShare: 'of worldwide AI chatbot web visits',
+    trending: 'Trending AI', trendingHint: 'Places 1–10 by fitAI visitors’ reviews: average rating, weighted by the number of reviews.', trendingNone: 'No reviews yet. Rate a tool and it will appear here.', trendingLocal: 'Shared reviews are not connected, so only reviews saved on this device count.', trendingPlaces: 'places filled', showMore: 'Show more', topHint: 'Top 10 most visited AI tools worldwide (Semrush, Oct 2026). Chatbot shares: Similarweb, Nov 2026.', webShare: 'of worldwide AI chatbot web visits',
   },
   ru: {
     title: 'Найдите подходящий ИИ-инструмент', sub: 'Просматривайте, фильтруйте и сравнивайте ИИ-инструменты под вашу задачу.',
@@ -191,7 +191,7 @@ export const ui: Record<Lang, Record<string, string>> = {
     spotlight: 'Витрина топ ИИ', pauseRotation: 'Остановить смену', playRotation: 'Продолжить смену',
     toTop: 'Наверх',
    
-    trending: 'Тренды ИИ', trendingHint: 'Места 1–10 по отзывам посетителей RETint: средняя оценка с учётом количества отзывов.', trendingNone: 'Отзывов пока нет. Оцените инструмент, и он появится здесь.', trendingLocal: 'Общие отзывы не подключены, поэтому учитываются только отзывы, сохранённые на этом устройстве.', trendingPlaces: 'мест заполнено', showMore: 'Показать ещё', topHint: 'Топ-10 самых посещаемых ИИ-инструментов в мире (Semrush, окт. 2026). Доли чат-ботов: Similarweb, нояб. 2026.', webShare: 'мировых визитов на ИИ-чат-боты',
+    trending: 'Тренды ИИ', trendingHint: 'Места 1–10 по отзывам посетителей fitAI: средняя оценка с учётом количества отзывов.', trendingNone: 'Отзывов пока нет. Оцените инструмент, и он появится здесь.', trendingLocal: 'Общие отзывы не подключены, поэтому учитываются только отзывы, сохранённые на этом устройстве.', trendingPlaces: 'мест заполнено', showMore: 'Показать ещё', topHint: 'Топ-10 самых посещаемых ИИ-инструментов в мире (Semrush, окт. 2026). Доли чат-ботов: Similarweb, нояб. 2026.', webShare: 'мировых визитов на ИИ-чат-боты',
   },
   uz: {
     title: "Mos sun'iy intellekt vositasini toping", sub: "Vazifangizga qarab AI vositalarini ko'ring, saralang va solishtiring.",
@@ -208,6 +208,6 @@ export const ui: Record<Lang, Record<string, string>> = {
     spotlight: 'Top AI vitrinasi', pauseRotation: "Almashishni to'xtatish", playRotation: 'Almashishni davom ettirish',
     toTop: 'Tepaga qaytish',
    
-    trending: 'Trending AI', trendingHint: "RETint tashrifchilari sharhlari bo'yicha 1–10 o'rinlar: o'rtacha baho, sharhlar soniga ko'ra hisoblanadi.", trendingNone: "Hali sharh yo'q. Biror vositani baholang, u shu yerda paydo bo'ladi.", trendingLocal: "Umumiy sharhlar ulanmagan, shuning uchun faqat shu qurilmada saqlangan sharhlar hisoblanadi.", trendingPlaces: "o'rin to'ldirilgan", showMore: "Ko'proq ko'rsatish", topHint: "Dunyo bo'yicha eng ko'p tashrif buyurilgan 10 ta AI vosita (Semrush, 2026-oktyabr). Chatbotlar ulushi: Similarweb, 2026-noyabr.", webShare: "dunyo AI chatbot veb-tashriflaridan",
+    trending: 'Trending AI', trendingHint: "fitAI tashrifchilari sharhlari bo'yicha 1–10 o'rinlar: o'rtacha baho, sharhlar soniga ko'ra hisoblanadi.", trendingNone: "Hali sharh yo'q. Biror vositani baholang, u shu yerda paydo bo'ladi.", trendingLocal: "Umumiy sharhlar ulanmagan, shuning uchun faqat shu qurilmada saqlangan sharhlar hisoblanadi.", trendingPlaces: "o'rin to'ldirilgan", showMore: "Ko'proq ko'rsatish", topHint: "Dunyo bo'yicha eng ko'p tashrif buyurilgan 10 ta AI vosita (Semrush, 2026-oktyabr). Chatbotlar ulushi: Similarweb, 2026-noyabr.", webShare: "dunyo AI chatbot veb-tashriflaridan",
   },
 };
