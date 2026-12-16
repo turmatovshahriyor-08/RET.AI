@@ -309,7 +309,7 @@ export default function App() {
   return (
     <div className="mx-auto w-full max-w-6xl px-3 pb-36 pt-3 sm:px-5 sm:pb-32 sm:pt-5 lg:px-8">
       <header ref={headerRef} className="glass sticky top-2 z-40 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl px-3 py-2 sm:top-3 sm:rounded-full sm:pl-5 sm:pr-2">
-        <span className="text-xl font-bold tracking-tight">RET<span className="text-accent-500">int</span></span>
+        <span className="text-xl font-bold tracking-tight">fit<span className="text-accent-500">AI</span></span>
         <button type="button" onClick={scrollToTop} data-docked={docked} tabIndex={docked ? 0 : -1} aria-hidden={!docked} aria-label={t.toTop}
           className="dock-title min-w-0 flex-1 truncate px-2 text-center text-sm font-semibold text-zinc-900 dark:text-zinc-100 sm:text-base">
           {t.title}
