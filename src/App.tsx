@@ -304,7 +304,7 @@ export default function App() {
 
   const chip = (active: boolean) =>
     `glass-press rounded-full px-4 py-1.5 text-sm ${active ? 'glass-active text-white' : 'glass text-zinc-800 dark:text-zinc-100'}`;
-  const issueUrl = `https://github.com/turmatovshahriyor-08/RET.AI/issues/new?title=${encodeURIComponent('Tool suggestion: ')}&body=${encodeURIComponent('Name:\nWebsite:\nCategory:\nPricing (free / freemium / paid):\nWhy it should be listed:\n')}`;
+  const issueUrl = `https://github.com/turmatovshahriyor-08/fitAI/issues/new?title=${encodeURIComponent('Tool suggestion: ')}&body=${encodeURIComponent('Name:\nWebsite:\nCategory:\nPricing (free / freemium / paid):\nWhy it should be listed:\n')}`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-3 pb-36 pt-3 sm:px-5 sm:pb-32 sm:pt-5 lg:px-8">
@@ -468,7 +468,7 @@ export default function App() {
         <p>{t.priceNote}</p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
           <a href={issueUrl} target="_blank" rel="noopener noreferrer" className="underline">{t.suggest}</a>
-          <a href="https://github.com/turmatovshahriyor-08/RET.AI" target="_blank" rel="noopener noreferrer" className="underline">{t.github}</a>
+          <a href="https://github.com/turmatovshahriyor-08/fitAI" target="_blank" rel="noopener noreferrer" className="underline">{t.github}</a>
           {shared && <span>{t.reviews}: ✓</span>}
         </p>
       </footer>

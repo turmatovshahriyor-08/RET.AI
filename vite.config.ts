@@ -5,7 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
-  base: '/RET.AI/',
+  base: '/fitAI/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

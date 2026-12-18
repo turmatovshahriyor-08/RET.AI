@@ -2,7 +2,7 @@
 
 Catalog to discover, compare and review 81 AI tools across 18 categories. Vite + React + TypeScript + Tailwind, in a liquid-glass style. Interface and tool descriptions: English, Russian and Uzbek.
 
-Live: https://turmatovshahriyor-08.github.io/RET.AI/
+Live: https://turmatovshahriyor-08.github.io/fitAI/
 
 ## Features
 - Search across localized descriptions, category / price / favorites filters, sorting
@@ -34,7 +34,7 @@ The "Works without VPN" and "Local payment" filters appear on their own as soon 
 1. In Supabase, open Authentication → Sign In / Providers → Google and enable the provider.
 2. Create a Google OAuth Client ID in Google Cloud. Set its authorized redirect URI to the Supabase callback URL shown in the Google provider settings (usually `https://<project-ref>.supabase.co/auth/v1/callback`).
 3. Paste the Google Client ID and Client Secret into the Supabase Google provider settings and save.
-4. In Supabase Authentication → URL Configuration, add `https://turmatovshahriyor-08.github.io/RET.AI/` to the allowed redirect URLs.
+4. In Supabase Authentication → URL Configuration, add `https://turmatovshahriyor-08.github.io/fitAI/` to the allowed redirect URLs.
 5. Ensure the GitHub Pages build has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured as build-time environment variables. Never put the Google Client Secret in the frontend or GitHub repository.
 
 The Google button links an existing anonymous session to Google where supported, preserving the user's existing review ownership.
